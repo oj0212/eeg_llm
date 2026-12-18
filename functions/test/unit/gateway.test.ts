@@ -200,6 +200,14 @@ describe("handleChat: happy path", () => {
     expect(prov.calls[0]!.messages[0]!.content).toContain("never give the final answer");
   });
 
+  it("timestamps the answer strictly after the question, even with a frozen clock", async () => {
+    const store = new FakeStore(context());
+    await handleChat(deps(store, provider(okEvents), { now: () => NOW }).d, "u1", request());
+    const [user, assistant] = store.turns.map((t) => t.turn);
+    expect(user!.ts).toBe(NOW);
+    expect(assistant!.ts).toBe(NOW + 1);
+  });
+
   it("estimates tokens when the provider reports no usage", async () => {
     const store = new FakeStore(context());
     const r = await handleChat(deps(store, provider([{ type: "delta", text: "12345678" }])).d, "u1", request());

@@ -49,7 +49,10 @@ function deps(reply: string) {
         },
       },
       models: DEFAULT_MODEL_MAP,
-      now: () => NOW,
+      now: (() => {
+        let t = NOW;
+        return () => (t += 50);
+      })(),
       ip: "203.0.113.1",
       emit: async () => undefined,
       signal: new AbortController().signal,

@@ -230,7 +230,8 @@ export async function handleChat(deps: GatewayDeps, uid: string, req: ChatReques
     latencyMs: firstTokenAt === null ? null : firstTokenAt - startedAt,
     blockReasons: [],
     streamStatus: status,
-    ts: deps.now(),
+    // Strictly after the user turn, so history ordered by ts never puts an answer before its question.
+    ts: Math.max(deps.now(), startedAt + 1),
     replyTo: userTurnId,
   });
   await deps.store.recordUsage(uid, req, day, tokensIn + tokensOut, deps.now());
