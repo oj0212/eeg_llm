@@ -66,7 +66,7 @@ describe("chat gateway against Firestore", () => {
   it("records the session, both turns and usage, then continues with history and enforces the turn limit", async () => {
     const first = deps("Read after write.");
     const r1 = await handleChat(first.d, "chat-u1", req());
-    expect(r1.ok).toBe(true);
+    expect(r1).toMatchObject({ ok: true });
     if (!r1.ok) return;
 
     const session = await db.doc(`chatSessions/${r1.sessionId}`).get();
@@ -83,7 +83,7 @@ describe("chat gateway against Firestore", () => {
 
     const second = deps("Like this.");
     const r2 = await handleChat(second.d, "chat-u1", req({ sessionId: r1.sessionId, message: "Example?" }));
-    expect(r2.ok).toBe(true);
+    expect(r2).toMatchObject({ ok: true });
     const contents = second.seen[0]!.messages.map((m) => m.content);
     expect(contents).toContain("What is RAW?");
     expect(contents).toContain("Read after write.");
