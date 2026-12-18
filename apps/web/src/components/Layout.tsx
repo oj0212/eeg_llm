@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
 import { NotificationBell } from "./NotificationBell";
+import { ConsentGate } from "./ConsentGate";
 
 export function Layout() {
   const { session, signOutUser, can } = useAuth();
@@ -28,7 +29,9 @@ export function Layout() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-6 py-8">
-        <Outlet />
+        <ConsentGate>
+          <Outlet />
+        </ConsentGate>
       </main>
     </div>
   );

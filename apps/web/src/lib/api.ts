@@ -1,0 +1,101 @@
+/** Typed wrappers for every callable function, so pages never spell names or shapes by hand. */
+import { httpsCallable } from "firebase/functions";
+import type {
+  Assignment,
+  DenyReason,
+  EffectiveWindow,
+  Language,
+  LatePolicy,
+  MaterialsVisibility,
+  ModelKey,
+  PasteRule,
+  Phase,
+  AccessMode,
+  Question,
+} from "@platform/shared";
+import { functions } from "../firebase";
+
+export interface StudentQuestionView {
+  id: string;
+  type: Question["type"];
+  title: string;
+  points: number;
+  order: number;
+  visible: boolean;
+  prompt: string | null;
+  options: string[] | null;
+  language: Language | null;
+  starterCode: string | null;
+  maxWords: number | null;
+  allowedModels: ModelKey[];
+  canChat: boolean;
+  canRun: boolean;
+  languages: Language[];
+  materialsVisible: MaterialsVisibility;
+  externalPaste: PasteRule;
+  denyReasons: DenyReason[];
+}
+
+export interface AssignmentView {
+  assignment: {
+    id: string;
+    title: string;
+    window: EffectiveWindow;
+    phase: Phase;
+    latePenaltyPctNow: number;
+    latePolicy: LatePolicy | null;
+    maxSubmissions: number | null;
+    accessMode: AccessMode;
+    needsCode: boolean;
+    canAttempt: boolean;
+    denyReasons: DenyReason[];
+  };
+  questions: StudentQuestionView[];
+  submissions: number;
+  lastSubmittedAt: number | null;
+  serverTime: number;
+}
+
+export type ChatChunk = { type: "delta"; text: string } | { type: "session"; sessionId: string };
+export type ChatResult =
+  | { ok: true; sessionId: string; text: string; streamStatus: string; tokensIn: number; tokensOut: number }
+  | { ok: false; reasons: string[]; messages: string[]; sessionId: string | null };
+
+export interface ChatInput {
+  courseId: string;
+  asgId: string;
+  qId: string;
+  model: ModelKey;
+  message: string;
+  sessionId?: string;
+  code?: string;
+  clientSessionId: string;
+}
+
+export type EditableQuestion = Question & { id: string; correctOption: number | null };
+
+const call = <I, O, S = unknown>(name: string) => httpsCallable<I, O, S>(functions, name);
+
+export const api = {
+  setConsent: call<{ version: string; accepted: boolean }, { ok: true }>("setConsent"),
+  getAssignmentView: call<{ courseId: string; asgId: string; clientSessionId: string }, AssignmentView>("getAssignmentView"),
+  unlockAssignment: call<{ courseId: string; asgId: string; code: string; clientSessionId: string }, { ok: boolean; message: string }>(
+    "unlockAssignment",
+  ),
+  submitAssignment: call<
+    { courseId: string; asgId: string; clientSessionId: string },
+    { ok: true; version: number; submittedAt: number; late: boolean; latePenaltyPct: number } | { ok: false; messages: string[] }
+  >("submitAssignment"),
+  chat: call<ChatInput, ChatResult, ChatChunk>("chat"),
+  upsertAssignment: call<{ courseId: string; asgId?: string; assignment: Assignment }, { asgId: string }>("upsertAssignment"),
+  upsertQuestion: call<{ courseId: string; asgId: string; qId?: string; question: Question; correctOption?: number }, { qId: string }>(
+    "upsertQuestion",
+  ),
+  deleteQuestion: call<{ courseId: string; asgId: string; qId: string }, { ok: true }>("deleteQuestion"),
+  getAssignmentForEditing: call<{ courseId: string; asgId: string }, { assignment: Assignment; questions: EditableQuestion[] }>(
+    "getAssignmentForEditing",
+  ),
+  getAccessCode: call<{ courseId: string; asgId: string; regenerateLabCode?: boolean }, { labCode: string; rotatingCode: string; secondsLeft: number }>(
+    "getAccessCode",
+  ),
+};

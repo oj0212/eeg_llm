@@ -102,6 +102,11 @@ export const getMaterialUrl = onCall(async (request) => {
     }
   }
 
+  if (!staff) {
+    // Research record of which materials a student opened (stated in the consent notice).
+    await db.collection("materialViews").add({ uid: caller.uid, courseId, materialId, ts: now() });
+  }
+
   const defaults = (courseSnap.get("defaults") as PermissionOverrides | undefined) ?? {};
   const downloadable = staff || mergePermissions(SYSTEM_DEFAULTS, defaults).materialsDownload === "allow";
   const fileName = material.storagePath.split("/").pop() ?? "material.pdf";

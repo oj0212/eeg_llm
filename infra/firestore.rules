@@ -79,6 +79,9 @@ service cloud.firestore {
         match /questionSecrets/{qId} {
           allow read, write: if false;
         }
+        match /secrets/{secretId} {
+          allow read, write: if false; // lab codes; staff read them through getAccessCode
+        }
       }
     }
 
@@ -94,20 +97,46 @@ service cloud.firestore {
 
     // ---------- Phase 2+ collections (locked down from day one) ----------
     match /drafts/{draftId} {
-      // draftId = {asgId}_{uid}
+      // draftId = {courseId}__{asgId}_{uid}. Drafts are the student's own scratch
+      // space; what counts is the submission, which the server snapshots.
+      function validDraft() {
+        return request.resource.data.uid == uid()
+          && draftId == request.resource.data.courseId + '__' + request.resource.data.asgId + '_' + uid()
+          && request.resource.data.answers is map
+          && request.resource.data.updatedAt is number
+          && request.resource.data.get('locked', false) == false
+          && request.resource.data.keys().hasOnly(['uid', 'courseId', 'asgId', 'answers', 'updatedAt', 'locked']);
+      }
       allow read: if signedIn() && resource.data.uid == uid();
-      allow create: if signedIn()
-        && request.resource.data.uid == uid()
-        && draftId.matches('.+_' + uid());
+      allow create: if signedIn() && validDraft();
       allow update: if signedIn()
         && resource.data.uid == uid()
-        && request.resource.data.uid == uid()
-        && resource.data.get('locked', false) == false;
+        && resource.data.get('locked', false) == false
+        && validDraft();
       allow delete: if false;
     }
 
     match /submissions/{subId} {
       allow read: if signedIn() && (resource.data.uid == uid() || hasPower('grade'));
+      allow write: if false;
+      match /versions/{versionId} {
+        allow read: if signedIn() && (resource.data.uid == uid() || hasPower('grade'));
+        allow write: if false;
+      }
+    }
+
+    match /materialViews/{viewId} {
+      allow read: if hasPower('view_chats');
+      allow write: if false;
+    }
+
+    match /unlocks/{unlockId} {
+      allow read, write: if false; // lab-code unlocks and failure counters, server only
+    }
+
+    match /usage/{usageId} {
+      // Students may see their own counters (turns used, tokens today).
+      allow read: if signedIn() && resource.data.uid == uid();
       allow write: if false;
     }
 

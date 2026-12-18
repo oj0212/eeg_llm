@@ -47,6 +47,9 @@ export function AdminHome() {
               <p className="font-medium text-navy-900">{c.title}</p>
               <p className="text-xs text-slate-500">{c.id} · {c.term}</p>
             </div>
+            {can("edit_assignments") && (
+              <Link to={`/admin/courses/${c.id}/assignments`} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">Assignments</Link>
+            )}
             {can("publish_materials") && (
               <Link to={`/admin/courses/${c.id}/materials`} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">Materials</Link>
             )}

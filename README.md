@@ -10,8 +10,9 @@ The full build plan is the "AI-Integrated Course Platform: Complete Build Plan" 
 | --- | --- |
 | 0 Design | Decisions recorded in the plan doc |
 | 1 Foundation | **Built:** repo, CI, permission engine, security rules, sign-in gate, roster, TA powers, courses, materials, notifications, web app shell |
-| 2 Core loop | Next: assignment builder, LLM gateway (OpenRouter) with logging, chat panel, submit, consent screen |
-| 3 to 7 | Not started |
+| 2 Core loop | **Built:** assignment builder with permissions editor and preview-as-student, lab access codes, LLM gateway (OpenRouter) with full logging and streaming chat, drafts, submission and auto-submit, consent notice |
+| 3 Workspace | Next: Monaco editor with dockable panes, code runner, paste/run telemetry |
+| 4 to 7 | Not started |
 
 ## Repository layout
 
@@ -34,6 +35,14 @@ tests/rules/       Security-rules tests (run on the Firebase emulator)
 - **Materials.** Upload PDF or PPTX, publish now, schedule, or save as draft. Students open files through 10-minute signed URLs; download follows the course permission. Signed URLs need real credentials, so the viewer does not work against the local emulator.
 - **Notifications.** Publishing a material or assignment notifies every enrolled student in its audience (in-app bell). Scheduled items publish automatically every 5 minutes.
 - **Permission engine.** `resolveAccess()` in `packages/shared` merges system, course, assignment and question permissions; handles time windows, extensions, late penalties, audiences and access modes (anywhere, lab code, rotating code, lab network, code + network). Phase 2 endpoints call it for every gated action.
+
+## What Phase 2 adds
+
+- **Assignment builder.** Settings (windows, late policy, submission limit, sections), a permissions editor that shows inherited vs overridden values, questions (paragraph, MCQ with server-side answer key, code), and **Preview as student**, which runs the same permission engine as the server.
+- **Lab access codes.** A fixed lab code or a 60-second rotating code on a projector page. A code unlocks one browser session; 8 wrong codes lock the student out for 5 minutes.
+- **LLM gateway.** `chat` checks consent, enrollment, permissions and quotas; builds the system prompt on the server; logs the student's turn before calling OpenRouter; streams the answer; logs it with model id, tokens, latency, prompt hash and permission snapshot. Blocked attempts are logged too. No consent, no logging and no model call.
+- **Drafts and submission.** Drafts autosave to Firestore (strict rules). `submitAssignment` uses the server clock for lateness and stores immutable versions. A scheduler auto-submits non-empty drafts at each student's hard close (extensions respected).
+- **Configuration.** `OPENROUTER_API_KEY` (secret), `MODEL_MAP` (JSON of OpenRouter ids; defaults to Claude Haiku 4.5, GPT-4o mini, Gemini 2.5 Flash), `CHAT_MIN_INSTANCES` (set to 1 or 2 during lab sessions).
 
 ## Running tests
 
@@ -66,8 +75,9 @@ pnpm dev                                           # terminal 2
 5. The student email domain is the `ALLOWED_EMAIL_DOMAINS` parameter (default `pilani.bits-pilani.ac.in`); the deploy prompts for it or reads `functions/.env.<project>`.
 6. Deploy: `firebase deploy --project staging`.
 7. In the Auth console, register the blocking functions `beforecreated` and `beforesignedin` (Settings > Blocking functions).
-8. Bootstrap the first admins: `GOOGLE_CLOUD_PROJECT=<id> pnpm seed:admin prof@... "Prof. Name" you@... "Your Name"`.
-9. Sign in, create the course, import the roster, upload materials.
+8. Set the OpenRouter key: `firebase functions:secrets:set OPENROUTER_API_KEY --project staging`.
+9. Bootstrap the first admins: `GOOGLE_CLOUD_PROJECT=<id> pnpm seed:admin prof@... "Prof. Name" you@... "Your Name"`.
+10. Sign in, create the course, import the roster, upload materials.
 
 ## Conventions
 
