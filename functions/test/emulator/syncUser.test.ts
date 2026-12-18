@@ -9,11 +9,11 @@ process.env.GCLOUD_PROJECT ??= "demo-platform";
 const { db } = await import("../../src/lib/firebase.js");
 const { syncUserFromRoster } = await import("../../src/auth.js");
 
+/** Deletes only this file's own documents, so test files never interfere. */
 async function clear() {
-  for (const path of ["users", "courses/ca/enrollments", "courses/os/enrollments"]) {
-    const snap = await db.collection(path).get();
-    await Promise.all(snap.docs.map((d) => d.ref.delete()));
-  }
+  await Promise.all(
+    ["users/u1", "courses/ca/enrollments/u1", "courses/os/enrollments/u1"].map((p) => db.doc(p).delete()),
+  );
 }
 
 describe("syncUserFromRoster", () => {
