@@ -159,14 +159,94 @@ export const Assignment = z.object({
 export type Assignment = z.infer<typeof Assignment>;
 
 export const QuestionType = z.enum(["code", "paragraph", "mcq"]);
-export const Question = z.object({
-  type: QuestionType,
-  prompt: z.string().min(1).max(50_000),
-  points: z.number().nonnegative(),
-  order: z.number().int().nonnegative(),
-  permissions: PermissionOverrides.default({}),
-});
+export type QuestionType = z.infer<typeof QuestionType>;
+
+export const Question = z
+  .object({
+    type: QuestionType,
+    title: z.string().trim().max(200).default(""),
+    /** Markdown shown to the student. */
+    prompt: z.string().min(1).max(50_000),
+    points: z.number().nonnegative().max(1000),
+    order: z.number().int().nonnegative(),
+    permissions: PermissionOverrides.default({}),
+    /** MCQ only: the choices shown. The correct index lives in questionSecrets. */
+    options: z.array(z.string().trim().min(1).max(1000)).max(10).optional(),
+    /** Code only: the language the starter code is written in. */
+    language: Language.optional(),
+    starterCode: z.string().max(20_000).optional(),
+    /** Paragraph only. */
+    maxWords: z.number().int().positive().max(10_000).optional(),
+  })
+  .superRefine((q, ctx) => {
+    if (q.type === "mcq" && (q.options?.length ?? 0) < 2) {
+      ctx.addIssue({ code: "custom", path: ["options"], message: "an MCQ needs at least two options" });
+    }
+    if (q.type !== "mcq" && q.options !== undefined) {
+      ctx.addIssue({ code: "custom", path: ["options"], message: "only MCQs have options" });
+    }
+  });
 export type Question = z.infer<typeof Question>;
+
+/** One student's answer to one question. Which fields apply depends on the question type. */
+export const Answer = z
+  .object({
+    text: z.string().max(100_000).optional(),
+    code: z.string().max(200_000).optional(),
+    language: Language.optional(),
+    choice: z.number().int().min(0).max(9).optional(),
+  })
+  .strict();
+export type Answer = z.infer<typeof Answer>;
+
+export const Draft = z.object({
+  uid: z.string().min(1),
+  courseId: z.string().min(1),
+  asgId: z.string().min(1),
+  answers: z.record(z.string(), Answer).default({}),
+  updatedAt: z.number().int().nonnegative(),
+  locked: z.boolean().optional(),
+});
+export type Draft = z.infer<typeof Draft>;
+
+export interface SubmissionVersion {
+  version: number;
+  answers: Record<string, Answer>;
+  submittedAt: number;
+  late: boolean;
+  latePenaltyPct: number;
+  auto: boolean;
+}
+
+export const CHAT_ROLES = ["user", "assistant", "blocked"] as const;
+export type ChatRole = (typeof CHAT_ROLES)[number];
+export type StreamStatus = "complete" | "interrupted" | "provider_error" | "not_started";
+
+export interface ChatTurn {
+  role: ChatRole;
+  text: string;
+  uid: string;
+  courseId: string;
+  asgId: string;
+  qId: string;
+  sessionId: string;
+  modelChosen: ModelKey;
+  providerModelId: string | null;
+  systemPromptHash: string | null;
+  tokensIn: number;
+  tokensOut: number;
+  latencyMs: number | null;
+  permissionSnapshot: ResolvedPermissions | null;
+  blockReasons: string[];
+  streamStatus: StreamStatus | null;
+  /** Server time the turn was written. */
+  ts: number;
+  /** For assistant turns, the id of the user turn it answers. */
+  replyTo: string | null;
+}
+
+/** Bump this when the consent text changes; everyone is asked again. */
+export const CONSENT_VERSION = "2027-01";
 
 export const MaterialKind = z.enum(["slides", "tut", "lab", "other"]);
 export type MaterialKind = z.infer<typeof MaterialKind>;

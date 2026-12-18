@@ -37,6 +37,15 @@ const admin = () => env.authenticatedContext("adm1", { role: "admin" }).firestor
 const anon = () => env.unauthenticatedContext().firestore();
 const without = (p: string) => ALL_POWERS.filter((x) => x !== p);
 
+const draft = (asgId: string, uid = "stu1", extra: Record<string, unknown> = {}) => ({
+  uid,
+  courseId: "ca",
+  asgId,
+  answers: {},
+  updatedAt: 1,
+  ...extra,
+});
+
 const material = (status = "published") => ({
   kind: "slides",
   title: "Lecture 1: Pipelining",
@@ -80,7 +89,12 @@ beforeEach(async () => {
     await setDoc(doc(db, "experiments/e1"), { name: "Socratic" });
     await setDoc(doc(db, "systemPrompts/p1"), { text: "secret" });
     await setDoc(doc(db, "auditLog/x1"), { action: "export" });
-    await setDoc(doc(db, "drafts/a1_stu1"), { uid: "stu1", answers: {} });
+    await setDoc(doc(db, "drafts/ca__a1_stu1"), draft("a1"));
+    await setDoc(doc(db, "submissions/a1_stu1/versions/0001"), { uid: "stu1", version: 1 });
+    await setDoc(doc(db, "courses/ca/assignments/a1/secrets/access"), { labCode: "ABC234" });
+    await setDoc(doc(db, "unlocks/ca__a1__stu1"), { uid: "stu1", sessionId: "s" });
+    await setDoc(doc(db, "usage/stu1__2027-01-10"), { uid: "stu1", tokens: 10 });
+    await setDoc(doc(db, "usage/stu2__2027-01-10"), { uid: "stu2", tokens: 10 });
   });
 });
 
@@ -230,19 +244,49 @@ describe("logs and research data are server-only", () => {
 
 describe("drafts", () => {
   it("lets a student create and edit their own draft", async () => {
-    await assertSucceeds(setDoc(doc(student(), "drafts/a2_stu1"), { uid: "stu1", answers: {} }));
-    await assertSucceeds(updateDoc(doc(student(), "drafts/a1_stu1"), { answers: { q1: "x" } }));
+    await assertSucceeds(setDoc(doc(student(), "drafts/ca__a2_stu1"), draft("a2")));
+    await assertSucceeds(updateDoc(doc(student(), "drafts/ca__a1_stu1"), { answers: { q1: { text: "x" } }, updatedAt: 2 }));
+    await assertSucceeds(getDoc(doc(student(), "drafts/ca__a1_stu1")));
   });
-  it("blocks drafts under someone else's id", async () => {
-    await assertFails(setDoc(doc(student(), "drafts/a2_stu2"), { uid: "stu1" }));
-    await assertFails(setDoc(doc(student(), "drafts/a2_stu1"), { uid: "stu2" }));
-    await assertFails(getDoc(doc(otherStudent(), "drafts/a1_stu1")));
+  it("blocks drafts under someone else's id or with a mismatched id", async () => {
+    await assertFails(setDoc(doc(student(), "drafts/ca__a2_stu2"), draft("a2", "stu2")));
+    await assertFails(setDoc(doc(student(), "drafts/ca__a2_stu1"), draft("a2", "stu2")));
+    await assertFails(setDoc(doc(student(), "drafts/ca__a3_stu1"), draft("a2")));
+    await assertFails(getDoc(doc(otherStudent(), "drafts/ca__a1_stu1")));
   });
-  it("blocks editing a locked draft", async () => {
+  it("rejects extra fields, a non-map answers field, and self-locking", async () => {
+    await assertFails(setDoc(doc(student(), "drafts/ca__a2_stu1"), draft("a2", "stu1", { grade: 100 })));
+    await assertFails(setDoc(doc(student(), "drafts/ca__a2_stu1"), draft("a2", "stu1", { answers: "x" })));
+    await assertFails(setDoc(doc(student(), "drafts/ca__a2_stu1"), draft("a2", "stu1", { locked: true })));
+  });
+  it("blocks editing a locked draft, and unlocking it", async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
-      await updateDoc(doc(ctx.firestore(), "drafts/a1_stu1"), { locked: true });
+      await updateDoc(doc(ctx.firestore(), "drafts/ca__a1_stu1"), { locked: true });
     });
-    await assertFails(updateDoc(doc(student(), "drafts/a1_stu1"), { answers: { q1: "late" } }));
+    await assertFails(updateDoc(doc(student(), "drafts/ca__a1_stu1"), { answers: { q1: { text: "late" } } }));
+    await assertFails(updateDoc(doc(student(), "drafts/ca__a1_stu1"), { locked: false }));
+  });
+});
+
+describe("Phase 2 server-only collections", () => {
+  it("hides lab codes from everyone, including admins", async () => {
+    await assertFails(getDoc(doc(admin(), "courses/ca/assignments/a1/secrets/access")));
+    await assertFails(getDoc(doc(student(), "courses/ca/assignments/a1/secrets/access")));
+  });
+  it("hides unlock records and failure counters", async () => {
+    await assertFails(getDoc(doc(student(), "unlocks/ca__a1__stu1")));
+    await assertFails(setDoc(doc(student(), "unlocks/ca__a1__stu1"), { uid: "stu1", sessionId: "forged" }));
+  });
+  it("lets students read their own usage counters only, and never write them", async () => {
+    await assertSucceeds(getDoc(doc(student(), "usage/stu1__2027-01-10")));
+    await assertFails(getDoc(doc(student(), "usage/stu2__2027-01-10")));
+    await assertFails(setDoc(doc(student(), "usage/stu1__2027-01-10"), { uid: "stu1", tokens: 0 }));
+  });
+  it("lets students read their own submission versions, graders read all, nobody write", async () => {
+    await assertSucceeds(getDoc(doc(student(), "submissions/a1_stu1/versions/0001")));
+    await assertFails(getDoc(doc(otherStudent(), "submissions/a1_stu1/versions/0001")));
+    await assertSucceeds(getDoc(doc(ta(), "submissions/a1_stu1/versions/0001")));
+    await assertFails(setDoc(doc(student(), "submissions/a1_stu1/versions/0002"), { uid: "stu1", version: 2 }));
   });
 });
 

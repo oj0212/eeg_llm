@@ -1,9 +1,22 @@
 /**
  * Cloud Functions entry point (region asia-south1).
- * Phase 1: sign-in gate, roster, staff powers, materials and notifications.
+ * Phase 1: sign-in gate, roster, staff powers, courses, materials, notifications.
+ * Phase 2: assignments, access codes, LLM chat gateway, drafts and submission, consent.
  */
 export { beforecreated, beforesignedin } from "./auth.js";
 export { importRoster } from "./roster.js";
 export { setStaff } from "./staff.js";
 export { upsertCourse } from "./course.js";
 export { getMaterialUrl, onAssignmentWritten, onMaterialWritten, publishScheduled } from "./materials.js";
+export {
+  deleteQuestion,
+  getAccessCode,
+  getAssignmentForEditing,
+  getAssignmentView,
+  unlockAssignment,
+  upsertAssignment,
+  upsertQuestion,
+} from "./assignments.js";
+export { chat } from "./chat.js";
+export { autoSubmit, submitAssignment } from "./submissions.js";
+export { setConsent } from "./consent.js";
