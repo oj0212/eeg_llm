@@ -10,6 +10,10 @@ import { AdminHome } from "./pages/admin/AdminHome";
 import { AdminMaterials } from "./pages/admin/AdminMaterials";
 import { AdminRoster } from "./pages/admin/AdminRoster";
 import { AdminStaff } from "./pages/admin/AdminStaff";
+import { AdminAssignments } from "./pages/admin/AdminAssignments";
+import { AssignmentBuilder } from "./pages/admin/AssignmentBuilder";
+import { AccessCodePage } from "./pages/admin/AccessCodePage";
+import { AssignmentPage } from "./pages/AssignmentPage";
 import type { Power } from "@platform/shared";
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -35,9 +39,13 @@ export function App() {
             <Route index element={<Home />} />
             <Route path="courses/:courseId" element={<CoursePage />} />
             <Route path="courses/:courseId/materials/:materialId" element={<MaterialViewer />} />
+            <Route path="courses/:courseId/assignments/:asgId" element={<AssignmentPage />} />
             <Route path="admin" element={<RequireStaff><AdminHome /></RequireStaff>} />
             <Route path="admin/staff" element={<RequireStaff power="manage_powers"><AdminStaff /></RequireStaff>} />
             <Route path="admin/courses/:courseId/materials" element={<RequireStaff power="publish_materials"><AdminMaterials /></RequireStaff>} />
+            <Route path="admin/courses/:courseId/assignments" element={<RequireStaff power="edit_assignments"><AdminAssignments /></RequireStaff>} />
+            <Route path="admin/courses/:courseId/assignments/:asgId" element={<RequireStaff power="edit_assignments"><AssignmentBuilder /></RequireStaff>} />
+            <Route path="admin/courses/:courseId/assignments/:asgId/code" element={<RequireStaff power="edit_assignments"><AccessCodePage /></RequireStaff>} />
             <Route path="admin/courses/:courseId/roster" element={<RequireStaff power="manage_roster"><AdminRoster /></RequireStaff>} />
             <Route path="*" element={<p className="text-sm text-slate-600">Page not found.</p>} />
           </Route>

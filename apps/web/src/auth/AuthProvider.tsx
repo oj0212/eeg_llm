@@ -11,6 +11,7 @@ export interface Session {
   powers: string[];
   name: string;
   courseIds: string[];
+  consent: { version: string; accepted: boolean } | null;
 }
 
 interface AuthState {
@@ -57,6 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           powers: (token.claims.powers as string[] | undefined) ?? [],
           name: (data.name as string | undefined) ?? user.displayName ?? user.email ?? "",
           courseIds: (data.courseIds as string[] | undefined) ?? [],
+          consent: (data.consent as Session["consent"] | undefined) ?? null,
         });
         setLoading(false);
       },

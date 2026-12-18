@@ -125,6 +125,11 @@ service cloud.firestore {
       }
     }
 
+    match /materialViews/{viewId} {
+      allow read: if hasPower('view_chats');
+      allow write: if false;
+    }
+
     match /unlocks/{unlockId} {
       allow read, write: if false; // lab-code unlocks and failure counters, server only
     }

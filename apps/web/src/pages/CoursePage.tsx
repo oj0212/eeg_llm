@@ -5,23 +5,42 @@ import { db } from "../firebase";
 import { ErrorBanner, PageTitle } from "../components/Layout";
 import { friendlyError } from "../lib/errors";
 import { groupMaterials, type MaterialRow } from "../lib/materials";
+import { formatDue } from "../lib/drafts";
 
 export function CoursePage() {
   const { courseId = "" } = useParams();
   const [title, setTitle] = useState("");
   const [materials, setMaterials] = useState<MaterialRow[] | null>(null);
+  const [assignments, setAssignments] = useState<{ id: string; title: string; dueAt: number; hardCloseAt: number }[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     getDoc(doc(db, "courses", courseId))
       .then((d) => setTitle((d.get("title") as string | undefined) ?? "Course"))
       .catch((e) => setError(friendlyError(e)));
+    const unsubAssignments = onSnapshot(
+      query(collection(db, `courses/${courseId}/assignments`), where("status", "==", "published")),
+      (snap) =>
+        setAssignments(
+          snap.docs
+            .map((d) => {
+              const w = d.get("window") as { dueAt: number; hardCloseAt?: number };
+              return { id: d.id, title: d.get("title") as string, dueAt: w.dueAt, hardCloseAt: w.hardCloseAt ?? w.dueAt };
+            })
+            .sort((a, b) => a.dueAt - b.dueAt),
+        ),
+      (e) => setError(friendlyError(e)),
+    );
     const q = query(collection(db, `courses/${courseId}/materials`), where("status", "==", "published"));
-    return onSnapshot(
+    const unsubMaterials = onSnapshot(
       q,
       (snap) => setMaterials(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<MaterialRow, "id">) }))),
       (e) => setError(friendlyError(e)),
     );
+    return () => {
+      unsubAssignments();
+      unsubMaterials();
+    };
   }, [courseId]);
 
   const groups = groupMaterials(materials ?? []);
@@ -30,7 +49,27 @@ export function CoursePage() {
       <PageTitle title={title} subtitle="Course materials" />
       <ErrorBanner message={error} />
       {materials === null && !error && <p className="text-sm text-slate-500">Loading…</p>}
-      {materials?.length === 0 && <p className="text-sm text-slate-600">No materials have been published yet.</p>}
+      {materials?.length === 0 && assignments.length === 0 && <p className="text-sm text-slate-600">Nothing has been published yet.</p>}
+      {assignments.length > 0 && (
+        <section className="mb-8">
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-teal-600">Assignments</h2>
+          <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+            {assignments.map((a) => {
+              const closed = Date.now() > a.hardCloseAt;
+              return (
+                <li key={a.id}>
+                  <Link to={`/courses/${courseId}/assignments/${a.id}`} className="flex items-center justify-between px-5 py-3 hover:bg-slate-50">
+                    <span className="text-sm font-medium text-navy-900">{a.title}</span>
+                    <span className={`text-xs ${closed ? "text-slate-400" : "text-slate-600"}`}>
+                      {closed ? "Closed" : `Due ${formatDue(a.dueAt)}`}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       <div className="space-y-8">
         {groups.map((g) => (
           <section key={g.kind}>

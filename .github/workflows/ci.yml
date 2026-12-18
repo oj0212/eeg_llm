@@ -29,8 +29,10 @@ jobs:
         run: |
           pnpm --filter @platform/shared run test:coverage
           pnpm --filter @platform/functions run test:coverage
-      - name: Web tests
-        run: pnpm --filter @platform/web run test
+      - name: Web tests (UTC and IST, since students are in IST)
+        run: |
+          pnpm --filter @platform/web run test
+          TZ=Asia/Kolkata pnpm --filter @platform/web run test
       - name: Security rules tests (Firestore + Storage emulators)
         run: pnpm test:rules
       - name: Functions integration tests (emulators)

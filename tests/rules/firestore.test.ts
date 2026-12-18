@@ -273,6 +273,10 @@ describe("Phase 2 server-only collections", () => {
     await assertFails(getDoc(doc(admin(), "courses/ca/assignments/a1/secrets/access")));
     await assertFails(getDoc(doc(student(), "courses/ca/assignments/a1/secrets/access")));
   });
+  it("keeps material-view logs server-written and staff-readable", async () => {
+    await assertFails(setDoc(doc(student(), "materialViews/v1"), { uid: "stu1" }));
+    await assertFails(getDoc(doc(student(), "materialViews/v0")));
+  });
   it("hides unlock records and failure counters", async () => {
     await assertFails(getDoc(doc(student(), "unlocks/ca__a1__stu1")));
     await assertFails(setDoc(doc(student(), "unlocks/ca__a1__stu1"), { uid: "stu1", sessionId: "forged" }));
