@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: pnpm install --frozen-lockfile
+      - name: Build shared package
+        run: pnpm --filter @platform/shared build
+      - name: Type check everything
+        run: pnpm -r run typecheck
+      - name: Unit tests with coverage gates (shared + functions logic)
+        run: |
+          pnpm --filter @platform/shared run test:coverage
+          pnpm --filter @platform/functions run test:coverage
+      - name: Web tests
+        run: pnpm --filter @platform/web run test
+      - name: Security rules tests (Firestore + Storage emulators)
+        run: pnpm test:rules
+      - name: Functions integration tests (emulators)
+        run: pnpm test:functions
+      - name: Production builds
+        run: |
+          pnpm --filter @platform/functions run build
+          pnpm --filter @platform/web run build

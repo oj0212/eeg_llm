@@ -1,0 +1,156 @@
+rules_version = '2';
+
+// Security model: the client displays, the server decides.
+// - Anything gated by time, network or lab code is served by Cloud Functions,
+//   never read straight from Firestore by students.
+// - Logs, submissions, experiment data and secrets are written only by
+//   Cloud Functions (Admin SDK bypasses these rules). No client can write them.
+// - Staff powers come from custom claims set by the setStaffPowers function:
+//   token.role in {student, ta, admin, researcher}; token.powers = list of powers.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function role() { return signedIn() ? request.auth.token.get('role', 'none') : 'none'; }
+    function isAdmin() { return role() == 'admin'; }
+    function isStaff() { return role() == 'admin' || role() == 'ta'; }
+    function hasPower(p) {
+      return isAdmin() || (role() == 'ta' && p in request.auth.token.get('powers', []));
+    }
+    function enrolled(courseId) {
+      return signedIn() && exists(/databases/$(database)/documents/courses/$(courseId)/enrollments/$(uid()));
+    }
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+    function validStatus(s) { return s in ['draft', 'scheduled', 'published', 'archived']; }
+
+    // ---------- users and roster ----------
+    match /users/{userId} {
+      allow read: if signedIn() && (userId == uid() || hasPower('manage_roster'));
+      allow write: if false; // functions only (roles, powers, profile sync)
+    }
+
+    match /roster/{email} {
+      allow read: if hasPower('manage_roster');
+      allow write: if false; // functions only (importRoster validates every row)
+    }
+
+    // ---------- courses ----------
+    match /courses/{courseId} {
+      allow read: if isStaff() || enrolled(courseId);
+      allow write: if false; // functions only (course settings are admin-validated)
+
+      match /enrollments/{userId} {
+        allow read: if signedIn() && (userId == uid() || isStaff());
+        allow write: if false;
+      }
+
+      match /materials/{materialId} {
+        allow read: if isStaff()
+          || (enrolled(courseId) && resource.data.status == 'published');
+        allow create, update: if hasPower('publish_materials')
+          && request.resource.data.keys().hasAll(['kind', 'title', 'storagePath', 'status', 'order'])
+          && request.resource.data.kind in ['slides', 'tut', 'lab', 'other']
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 200
+          && request.resource.data.storagePath is string
+          && request.resource.data.storagePath.matches('courses/' + courseId + '/materials/' + materialId + '/.+')
+          && validStatus(request.resource.data.status)
+          && request.resource.data.order is int;
+        allow delete: if hasPower('publish_materials');
+      }
+
+      match /assignments/{asgId} {
+        // Students see assignment metadata (title, window) once published;
+        // question content and anything gated is served by functions.
+        allow read: if isStaff()
+          || (enrolled(courseId) && resource.data.status == 'published');
+        allow write: if false; // functions only: windows and permissions are schema-validated
+
+        match /questions/{qId} {
+          allow read: if isStaff();
+          allow write: if false;
+        }
+        match /questionSecrets/{qId} {
+          allow read, write: if false;
+        }
+      }
+    }
+
+    // ---------- notifications ----------
+    match /notifications/{userId}/items/{itemId} {
+      allow read: if signedIn() && userId == uid();
+      // A student may only mark their own notification as read.
+      allow update: if signedIn() && userId == uid()
+        && onlyChanges(['read'])
+        && request.resource.data.read == true;
+      allow create, delete: if false;
+    }
+
+    // ---------- Phase 2+ collections (locked down from day one) ----------
+    match /drafts/{draftId} {
+      // draftId = {asgId}_{uid}
+      allow read: if signedIn() && resource.data.uid == uid();
+      allow create: if signedIn()
+        && request.resource.data.uid == uid()
+        && draftId.matches('.+_' + uid());
+      allow update: if signedIn()
+        && resource.data.uid == uid()
+        && request.resource.data.uid == uid()
+        && resource.data.get('locked', false) == false;
+      allow delete: if false;
+    }
+
+    match /submissions/{subId} {
+      allow read: if signedIn() && (resource.data.uid == uid() || hasPower('grade'));
+      allow write: if false;
+    }
+
+    match /chatSessions/{sessionId} {
+      allow read: if signedIn() && (resource.data.uid == uid() || hasPower('view_chats'));
+      allow write: if false;
+      match /turns/{turnId} {
+        allow read: if signedIn()
+          && (get(/databases/$(database)/documents/chatSessions/$(sessionId)).data.uid == uid()
+              || hasPower('view_chats'));
+        allow write: if false;
+      }
+    }
+
+    match /chatSessionsPrivate/{sessionId} {
+      allow read: if hasPower('manage_experiments');
+      allow write: if false;
+    }
+
+    match /editorEvents/{key}/events/{eventId} {
+      allow read: if hasPower('view_chats');
+      allow write: if false;
+    }
+
+    match /experiments/{expId} {
+      allow read: if hasPower('manage_experiments');
+      allow write: if false;
+      match /allocations/{allocId} {
+        allow read: if hasPower('manage_experiments');
+        allow write: if false;
+      }
+    }
+
+    match /systemPrompts/{promptId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /auditLog/{entryId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Everything not matched above is denied by default.
+  }
+}

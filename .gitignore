@@ -1,0 +1,12 @@
+node_modules/
+dist/
+lib/
+coverage/
+.firebase/
+*.log
+.env
+.env.*
+!.env.example
+infra/emulator-seed/
+functions/.runtimeconfig.json
+.DS_Store

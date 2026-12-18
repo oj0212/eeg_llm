@@ -1,0 +1,48 @@
+import type { ReactNode } from "react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import { AuthProvider, useAuth } from "./auth/AuthProvider";
+import { Layout } from "./components/Layout";
+import { Login } from "./pages/Login";
+import { Home } from "./pages/Home";
+import { CoursePage } from "./pages/CoursePage";
+import { MaterialViewer } from "./pages/MaterialViewer";
+import { AdminHome } from "./pages/admin/AdminHome";
+import { AdminMaterials } from "./pages/admin/AdminMaterials";
+import { AdminRoster } from "./pages/admin/AdminRoster";
+import { AdminStaff } from "./pages/admin/AdminStaff";
+import type { Power } from "@platform/shared";
+
+function RequireAuth({ children }: { children: ReactNode }) {
+  const { session, loading } = useAuth();
+  if (loading) return <p className="p-8 text-sm text-slate-500">Loading…</p>;
+  return session ? <>{children}</> : <Navigate to="/login" replace />;
+}
+
+function RequireStaff({ children, power }: { children: ReactNode; power?: Power }) {
+  const { session, can } = useAuth();
+  const staff = session?.role === "admin" || session?.role === "ta";
+  if (!staff || (power && !can(power))) return <p className="text-sm text-slate-600">You do not have access to this page.</p>;
+  return <>{children}</>;
+}
+
+export function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route element={<RequireAuth><Layout /></RequireAuth>}>
+            <Route index element={<Home />} />
+            <Route path="courses/:courseId" element={<CoursePage />} />
+            <Route path="courses/:courseId/materials/:materialId" element={<MaterialViewer />} />
+            <Route path="admin" element={<RequireStaff><AdminHome /></RequireStaff>} />
+            <Route path="admin/staff" element={<RequireStaff power="manage_powers"><AdminStaff /></RequireStaff>} />
+            <Route path="admin/courses/:courseId/materials" element={<RequireStaff power="publish_materials"><AdminMaterials /></RequireStaff>} />
+            <Route path="admin/courses/:courseId/roster" element={<RequireStaff power="manage_roster"><AdminRoster /></RequireStaff>} />
+            <Route path="*" element={<p className="text-sm text-slate-600">Page not found.</p>} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}
