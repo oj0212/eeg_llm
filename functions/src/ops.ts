@@ -10,10 +10,18 @@ import { db, now } from "./lib/firebase.js";
 import { backupPrefix, checkIntegrity } from "./logic/integrity.js";
 
 /** Bucket for nightly Firestore exports (e.g. my-project-backups). "none" turns backups off. */
-const BACKUP_BUCKET = defineString("BACKUP_BUCKET", { default: "none", description: 'Cloud Storage bucket for nightly Firestore exports, or "none".' });
+const BACKUP_BUCKET = defineString("BACKUP_BUCKET", {
+  default: "none",
+  description: '"managed" if Firestore\'s built-in daily backups are on (recommended: cheapest), a bucket name for nightly exports, or "none".',
+});
+/** Managed backups are Firestore's own scheduled backups, billed by storage instead of one read per document per night. */
+const backupMode = (): "managed" | "export" | "off" => {
+  const v = BACKUP_BUCKET.value().trim().toLowerCase();
+  return v === "managed" ? "managed" : v === "" || v === "none" ? "off" : "export";
+};
 const backupBucket = (): string | null => {
   const v = BACKUP_BUCKET.value().trim();
-  return v === "" || v.toLowerCase() === "none" ? null : v;
+  return backupMode() === "export" ? v : null;
 };
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -22,7 +30,7 @@ const DAY = 24 * 60 * 60 * 1000;
 export const nightlyBackup = onSchedule({ schedule: "30 1 * * *", timeZone: "Asia/Kolkata", timeoutSeconds: 540 }, async () => {
   const bucket = backupBucket();
   if (!bucket) {
-    logger.warn("nightlyBackup skipped: BACKUP_BUCKET is not set");
+    if (backupMode() === "off") logger.warn("nightlyBackup skipped: BACKUP_BUCKET is not set");
     return;
   }
   const projectId = process.env.GCLOUD_PROJECT ?? process.env.GOOGLE_CLOUD_PROJECT;
@@ -112,6 +120,7 @@ export const getOpsStatus = onCall(async (request) => {
   return {
     integrity: integrity.exists ? { lastRunAt: integrity.get("lastRunAt") as number, lastOk: integrity.get("lastOk") as boolean, lastIssueCount: integrity.get("lastIssueCount") as number } : null,
     backup: backup.exists ? { lastStartedAt: backup.get("lastStartedAt") as number, outputUriPrefix: backup.get("outputUriPrefix") as string } : null,
-    backupsEnabled: backupBucket() !== null,
+    backupsEnabled: backupMode() !== "off",
+    backupMode: backupMode(),
   };
 });

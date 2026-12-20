@@ -39,7 +39,7 @@ To roll back, check out the previous tag and deploy it. Firestore data is forwar
 | `OPENROUTER_BASE_URL` | param | Point at the mock server for load tests. |
 | `CHAT_MIN_INSTANCES` | param | Set to 1 or 2 during lab hours to avoid cold starts; 0 otherwise. |
 | `ALLOWED_EMAIL_DOMAINS` | param | Student email domains allowed to sign in. |
-| `BACKUP_BUCKET` | param | Bucket for nightly Firestore exports; `none` (the default) turns backups off. |
+| `BACKUP_BUCKET` | param | `managed` when Firestore's built-in daily backups are on (recommended), a bucket name to use the nightly export function instead, or `none` (default: no backups, and the admin home warns). |
 
 ## Scheduled jobs
 
@@ -47,7 +47,7 @@ To roll back, check out the previous tag and deploy it. Firestore data is forwar
 |---|---|---|
 | `autoSubmit` | every 5 min | Submits non-empty drafts once an assignment's hard close passes. |
 | `publishScheduled` | every 5 min | Publishes materials and notifications at their scheduled time. |
-| `nightlyBackup` | 01:30 | Full Firestore export to `gs://BACKUP_BUCKET/firestore/<date>`. |
+| `nightlyBackup` | 01:30 | Only when `BACKUP_BUCKET` is a bucket: full Firestore export to `gs://BACKUP_BUCKET/firestore/<date>`. |
 | `nightlyIntegrity` | 03:00 | Checks the last day's data; deletes abandoned chat locks; writes `ops/integrity`. |
 
 The integrity job checks that every chat session has its private record (experiment arm), every submission has its latest version and a grades record, and every active experiment has an allocation. Any issue logs `INTEGRITY_ISSUES` at ERROR.
@@ -60,12 +60,21 @@ Create these once per project in Cloud Monitoring (Alerting > Create policy), al
 2. **Integrity:** log match `jsonPayload.message="INTEGRITY_ISSUES"`; alert on any.
 3. **Browser crashes:** log match `jsonPayload.message="CLIENT_ERROR"`; alert when more than 5 in 10 minutes (one student with a broken extension is not an incident; a class is).
 4. **Chat latency:** Cloud Run request latency for service `chat`, p95 above 30 s for 10 minutes.
-5. **Backups:** alert if `nightlyBackup` has not logged `nightlyBackup started` in 26 hours.
+5. **Backups:** with managed backups, check `gcloud firestore backups list` weekly; with exports, alert if `nightlyBackup` has not logged `nightlyBackup started` in 26 hours.
 6. **Spend:** a Cloud Billing budget at the expected monthly amount with 50/90/100% alerts, and a credit limit plus low-balance email in OpenRouter.
 
 Quick checks: `firebase functions:log --only chat --project prod` and the Functions dashboard.
 
 ## Backups and restore
+
+**Use Firestore's built-in backups.** They are billed by storage (a few rupees a month at our size). The nightly export function bills one document read per document per night, which grows with the editor activity log and would cost roughly $80 over a semester. Turn on daily backups kept for 14 weeks, then set `BACKUP_BUCKET=managed`:
+
+```
+gcloud firestore backups schedules create --database='(default)' --recurrence=daily --retention=14w --project <prod>
+gcloud firestore databases update --database='(default)' --enable-pitr --project <prod>
+```
+
+Restore a backup into a new database and copy back what is needed: `gcloud firestore databases restore --source-backup=<backup name> --destination-database=restore-<date>`.
 
 Turn on Firestore **point-in-time recovery** (7 days) in the console as well as the nightly export: PITR covers "a bad deploy corrupted data an hour ago", the exports cover everything older.
 
@@ -104,7 +113,7 @@ Set a lifecycle rule on the bucket that matches the retention policy (identifiab
 ## Before the semester
 
 - [ ] Staging and production created per the README; Identity Platform enabled; blocking functions registered.
-- [ ] Secrets set (`PSEUDONYM_SALT` copied offline); `BACKUP_BUCKET` created with lifecycle rule; PITR on.
+- [ ] Secrets set (`PSEUDONYM_SALT` copied offline); Firestore daily backups and PITR on; `BACKUP_BUCKET=managed`.
 - [ ] Alerts 1 to 6 created and tested (trigger one by calling a function with bad input).
 - [ ] Load test passed at 1.2x the class size.
 - [ ] Roster imported; one student and one TA test account in the roster.

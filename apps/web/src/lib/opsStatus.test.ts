@@ -6,10 +6,13 @@ const healthy = { integrity: { lastRunAt: NOW - 3600_000, lastOk: true, lastIssu
 
 describe("opsWarnings", () => {
   it("is empty when healthy", () => expect(opsWarnings(healthy, NOW)).toEqual([]));
+  it("does not expect export runs when Firestore's managed backups are used", () => {
+    expect(opsWarnings({ ...healthy, backup: null, backupMode: "managed" }, NOW)).toEqual([]);
+  });
   it("flags missing, stale and failing runs", () => {
     expect(opsWarnings({ integrity: null, backup: null, backupsEnabled: false }, NOW)).toEqual([
       "The nightly integrity check has not run yet.",
-      "Nightly backups are off: set the BACKUP_BUCKET parameter to a bucket name.",
+      "Backups are off: turn on Firestore's daily backups and set BACKUP_BUCKET to \"managed\" (see the runbook).",
     ]);
     expect(opsWarnings({ ...healthy, integrity: { lastRunAt: 0, lastOk: true, lastIssueCount: 0 }, backup: null }, NOW)).toEqual([
       "The nightly integrity check has not run in over a day.",

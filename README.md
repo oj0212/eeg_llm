@@ -70,7 +70,7 @@ tests/rules/       Security-rules tests (run on the Firebase emulator)
 ## What Phase 5 adds
 
 - **One answer at a time per student** (a Firestore lock with a 3-minute expiry), so parallel requests cannot get past turn or token limits.
-- **Nightly jobs:** a full Firestore export (`BACKUP_BUCKET` param) and a data integrity check that writes `ops/integrity` and logs `INTEGRITY_ISSUES` for alerting.
+- **Nightly jobs:** backups (Firestore's managed daily backups recommended, or a nightly export via `BACKUP_BUCKET`) and a data integrity check that writes `ops/integrity` and logs `INTEGRITY_ISSUES` for alerting.
 - **Crash handling:** an error boundary keeps a broken screen from blanking the app (drafts are safe), and browser errors are reported to the server log as `CLIENT_ERROR`.
 - **Load-test kit** in `infra/load`: a mock model server, a staging seed script, and a k6 lab scenario with pass thresholds.
 - **[Runbook](docs/RUNBOOK.md):** release, monitoring and alerts, backup and restore, load testing, incident playbooks, pre-semester checklist.
