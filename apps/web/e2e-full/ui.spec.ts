@@ -97,9 +97,10 @@ test("Ctrl/Cmd+K finds any page and goes there", async () => {
   await expect(dialog).toBeHidden();
   // The sidebar button opens the same search.
   await prof.getByRole("button", { name: /^Search/ }).click();
-  await prof.keyboard.type("my courses");
+  await prof.keyboard.type("computer architecture");
+  await expect(prof.getByRole("dialog").getByRole("option").first()).toContainText("Computer Architecture");
   await prof.keyboard.press("Enter");
-  await expect(prof).toHaveURL(/\/$/);
+  await expect(prof).toHaveURL(/\/courses\/ca$/);
 });
 
 test.describe("on a phone", () => {

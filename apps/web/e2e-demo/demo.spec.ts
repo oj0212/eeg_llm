@@ -13,6 +13,8 @@ async function as(browser: Browser, name: string): Promise<Page> {
 
 test("the professor finds the simulated class activity", async ({ browser }) => {
   const prof = await as(browser, "Prof. S. R. Gandhi");
+  // Staff land on their teaching overview.
+  await expect(prof).toHaveURL(/\/admin$/);
   await expect(prof.getByRole("heading", { name: "Computer Architecture" })).toBeVisible();
 
   await prof.goto("/admin/courses/ca/assignments/lab1/grading");
@@ -42,7 +44,8 @@ test("a student sees materials, released quiz grades and gets AI help", async ({
 
 test("the TA signs in with teaching tools", async ({ browser }) => {
   const ta = await as(browser, "Meera Iyer");
-  await expect(ta.getByRole("link", { name: "Admin" })).toBeVisible();
+  await expect(ta).toHaveURL(/\/admin$/);
+  await expect(ta.getByRole("link", { name: "Chats" }).first()).toBeVisible();
 });
 
 test("no uncaught errors", () => {

@@ -10,6 +10,7 @@ import { friendlyError } from "../../lib/errors";
 import { useCourses } from "../../lib/useCourses";
 import { IconBook, IconCopy, IconEdit, IconList, IconShield, IconSparkle, IconUsers } from "../../components/Icons";
 import { Skeleton } from "../../components/Skeleton";
+import { addressName, greeting } from "../../lib/greeting";
 import type { Power } from "@platform/shared";
 
 const upsertCourse = httpsCallable<{ courseId: string; title: string; term: string; labNetworks: string[] }, { courseId: string }>(
@@ -58,7 +59,7 @@ export function AdminHome() {
 
   return (
     <>
-      <PageTitle title="Admin" subtitle="Courses, materials, roster and staff" />
+      <PageTitle title={`${greeting()}, ${addressName(session?.name ?? "")}`} subtitle="Your courses and teaching tools. Press Ctrl+K (Cmd+K on a Mac) to jump anywhere." />
       <ErrorBanner message={error ? friendlyError(error) : null} />
       {warnings.length > 0 && (
         <div role="status" className="mb-6 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">

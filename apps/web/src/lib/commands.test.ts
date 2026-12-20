@@ -15,7 +15,8 @@ describe("buildCommands", () => {
     expect(ids).toContain("tool:ca:chats");
     expect(ids).toContain("tool:ca:students");
     expect(ids).not.toContain("tool:ca:roster");
-    expect(ids).toContain("admin");
+    expect(ids[0]).toBe("admin");
+    expect(ids).not.toContain("home");
     expect(ids).not.toContain("audit");
     expect(cmds.find((c) => c.id === "tool:ca:chats")?.to).toBe("/admin/courses/ca/chats");
   });

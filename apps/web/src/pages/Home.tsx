@@ -1,20 +1,18 @@
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 import { useAuth } from "../auth/AuthProvider";
 import { ErrorBanner, PageTitle } from "../components/Layout";
 import { IconBook } from "../components/Icons";
 import { friendlyError } from "../lib/errors";
 import { useCourses } from "../lib/useCourses";
+import { addressName, greeting } from "../lib/greeting";
 import { Skeleton } from "../components/Skeleton";
-
-function greeting(now = new Date()) {
-  const h = now.getHours();
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-}
 
 export function Home() {
   const { session } = useAuth();
   const { courses, error } = useCourses(session);
-  const first = session?.name.split(/\s+/)[0] ?? "";
+  // Staff start on their teaching overview, which links to each course's student view too.
+  if (session?.role === "admin" || session?.role === "ta") return <Navigate to="/admin" replace />;
+  const first = addressName(session?.name ?? "");
   return (
     <>
       <PageTitle title={`${greeting()}, ${first}`} subtitle="Pick a course to see its assignments and materials." />

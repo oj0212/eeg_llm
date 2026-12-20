@@ -28,7 +28,9 @@ const COURSE_TOOLS: { path: string; label: string; power?: Power }[] = [
 
 /** Everything the command palette can jump to or do, for this user. */
 export function buildCommands({ courses, staff, can }: Input): Command[] {
-  const out: Command[] = [{ id: "home", label: "My courses", group: "Go to", to: "/", keywords: "home" }];
+  const out: Command[] = staff
+    ? [{ id: "admin", label: "Home", group: "Go to", to: "/admin", keywords: "admin teaching dashboard" }]
+    : [{ id: "home", label: "My courses", group: "Go to", to: "/", keywords: "home" }];
   for (const c of courses) {
     out.push({ id: `course:${c.id}`, label: c.title, group: "Course", to: `/courses/${c.id}` });
     if (!staff) continue;
@@ -37,7 +39,6 @@ export function buildCommands({ courses, staff, can }: Input): Command[] {
       out.push({ id: `tool:${c.id}:${t.path}`, label: t.label, group: c.title, to: `/admin/courses/${c.id}/${t.path}` });
     }
   }
-  if (staff) out.push({ id: "admin", label: "Admin home", group: "Go to", to: "/admin", keywords: "teaching dashboard" });
   if (can("manage_powers")) out.push({ id: "staff", label: "Staff and powers", group: "Go to", to: "/admin/staff", keywords: "ta teaching assistants" });
   if (can("manage_admins")) out.push({ id: "audit", label: "Audit log", group: "Go to", to: "/admin/audit" });
   out.push(

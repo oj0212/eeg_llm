@@ -8,7 +8,7 @@ import { NotificationBell } from "./NotificationBell";
 import { ConsentGate } from "./ConsentGate";
 import { AccountMenu } from "./AccountMenu";
 import { CommandPalette, isMac, useCommandHotkey } from "./CommandPalette";
-import { IconBook, IconHome, IconList, IconMenu, IconSearch, IconShield, IconSidebar, IconUsers, IconX, Mark } from "./Icons";
+import { IconBook, IconHome, IconMenu, IconSearch, IconShield, IconSidebar, IconUsers, IconX, Mark } from "./Icons";
 
 const COLLAPSE_KEY = "cndl-sidebar-collapsed";
 
@@ -92,7 +92,11 @@ export function Layout() {
 
         <nav aria-label="Main" className="flex-1 space-y-6 overflow-y-auto px-3 py-3">
           <div className="space-y-0.5">
-            <NavLink to="/" end className={item}><IconHome />My courses</NavLink>
+            {staff ? (
+              <NavLink to="/admin" end className={item}><IconHome />Home</NavLink>
+            ) : (
+              <NavLink to="/" end className={item}><IconHome />My courses</NavLink>
+            )}
             {(courses ?? []).map((c) => (
               <NavLink key={c.id} to={`/courses/${c.id}`} className={item}>
                 <IconBook />
@@ -100,10 +104,9 @@ export function Layout() {
               </NavLink>
             ))}
           </div>
-          {staff && (
+          {(can("manage_powers") || can("manage_admins")) && (
             <div className="space-y-0.5">
               <p className="px-2.5 pb-1 text-xs font-medium text-slate-400">Teaching</p>
-              <NavLink to="/admin" end className={item}><IconList />Admin</NavLink>
               {can("manage_powers") && <NavLink to="/admin/staff" className={item}><IconUsers />Staff</NavLink>}
               {can("manage_admins") && <NavLink to="/admin/audit" className={item}><IconShield />Audit log</NavLink>}
             </div>

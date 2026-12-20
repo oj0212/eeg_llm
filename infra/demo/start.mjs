@@ -46,7 +46,7 @@ if (!args.has("--no-build")) {
 
 console.log("• Starting Firebase emulators (Auth, Firestore, Functions, Storage)…");
 const script = win ? "\"node infra/demo/serve.mjs\"" : "node infra/demo/serve.mjs";
-const child = spawn("pnpm", ["exec", "firebase", "emulators:exec", "--only", "auth,firestore,functions,storage", "--project", "demo-platform", script], {
+const child = spawn("pnpm", ["exec", "firebase", "emulators:exec", "--only", "auth,firestore,functions,storage", "--project", "demo-platform", "--log-verbosity", "QUIET", script], {
   cwd: root,
   stdio: "inherit",
   shell: win,
