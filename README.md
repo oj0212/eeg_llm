@@ -85,7 +85,10 @@ pnpm test:coverage       # shared package with 100% coverage gates
 pnpm test:rules          # security rules (needs Java 21; downloads the emulator)
 pnpm test:functions      # functions against the emulator
 pnpm --filter @platform/web e2e   # browser tests: Monaco, Python runner, paste handling
+pnpm test:e2e-full       # the whole app in a browser against all emulators and a mock model
 ```
+
+The full-stack suite (`apps/web/e2e-full`) is the closest thing to a real lab: two users sign in through the roster gate; a student consents, runs Python, gets a streamed AI answer, answers every question type and submits; the instructor grades, reads the chat, sets up an experiment and releases grades; a roster import admits a new student; a published PDF notifies and opens; a lab-code assignment stays locked until the projector's code is entered. It runs on every pull request.
 
 ## Local development
 
