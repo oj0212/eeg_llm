@@ -12,6 +12,7 @@ import type {
   Phase,
   AccessMode,
   Question,
+  EditorEvent,
 } from "@platform/shared";
 import { functions } from "../firebase";
 
@@ -95,6 +96,15 @@ export const api = {
   getAssignmentForEditing: call<{ courseId: string; asgId: string }, { assignment: Assignment; questions: EditableQuestion[] }>(
     "getAssignmentForEditing",
   ),
+  getMaterialUrl: call<
+    { courseId: string; materialId: string; context?: { asgId: string; qId: string; clientSessionId: string } },
+    { url: string; downloadable: boolean; title: string }
+  >("getMaterialUrl"),
+  startRun: call<
+    { courseId: string; asgId: string; qId: string; language: Language; clientSessionId: string },
+    { allowed: boolean; messages: string[]; runsLeft: number | null }
+  >("startRun"),
+  logEditorEvents: call<{ courseId: string; asgId: string; qId: string; events: EditorEvent[] }, { stored: number }>("logEditorEvents"),
   getAccessCode: call<{ courseId: string; asgId: string; regenerateLabCode?: boolean }, { labCode: string; rotatingCode: string; secondsLeft: number }>(
     "getAccessCode",
   ),

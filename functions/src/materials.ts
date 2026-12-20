@@ -7,8 +7,21 @@
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
-import { SYSTEM_DEFAULTS, inAudience, isStaffRole, mergePermissions, paths } from "@platform/shared";
-import type { Material, PermissionOverrides } from "@platform/shared";
+import {
+  Assignment,
+  DENY_MESSAGES,
+  Question,
+  SYSTEM_DEFAULTS,
+  canDownloadMaterial,
+  canViewMaterial,
+  inAudience,
+  isStaffRole,
+  mergePermissions,
+  paths,
+  resolveAccess,
+} from "@platform/shared";
+import type { Extension, Material, PermissionOverrides } from "@platform/shared";
+import { clientIp } from "./lib/request.js";
 import { z } from "zod";
 import { db, now, storage } from "./lib/firebase.js";
 import { parseInput, requireCaller } from "./lib/callable.js";
@@ -79,11 +92,16 @@ export const publishScheduled = onSchedule({ schedule: "every 5 minutes", timeZo
   }
 });
 
-const MaterialUrlRequest = z.object({ courseId: z.string().min(1), materialId: z.string().min(1) });
+const MaterialUrlRequest = z.object({
+  courseId: z.string().min(1),
+  materialId: z.string().min(1),
+  /** When opened from inside an assignment, that question's material permissions apply. */
+  context: z.object({ asgId: z.string().min(1), qId: z.string().min(1), clientSessionId: z.string().min(8).max(80) }).optional(),
+});
 
 export const getMaterialUrl = onCall(async (request) => {
   const caller = requireCaller(request);
-  const { courseId, materialId } = parseInput(MaterialUrlRequest, request.data);
+  const { courseId, materialId, context } = parseInput(MaterialUrlRequest, request.data);
 
   const [materialSnap, enrollmentSnap, courseSnap] = await Promise.all([
     db.doc(paths.material(courseId, materialId)).get(),
@@ -108,7 +126,31 @@ export const getMaterialUrl = onCall(async (request) => {
   }
 
   const defaults = (courseSnap.get("defaults") as PermissionOverrides | undefined) ?? {};
-  const downloadable = staff || mergePermissions(SYSTEM_DEFAULTS, defaults).materialsDownload === "allow";
+  let downloadable = staff || mergePermissions(SYSTEM_DEFAULTS, defaults).materialsDownload === "allow";
+  if (!staff && context) {
+    const [asg, question, unlock] = await Promise.all([
+      db.doc(paths.assignment(courseId, context.asgId)).get(),
+      db.doc(paths.question(courseId, context.asgId, context.qId)).get(),
+      db.doc(paths.unlock(courseId, context.asgId, caller.uid)).get(),
+    ]);
+    if (!asg.exists || !question.exists) throw new HttpsError("not-found", "Material not found.");
+    const decision = resolveAccess({
+      courseDefaults: defaults,
+      labNetworks: (courseSnap.get("labNetworks") as string[] | undefined) ?? [],
+      assignment: Assignment.parse(asg.data()),
+      questionOverrides: Question.parse(question.data()).permissions,
+      student: {
+        uid: caller.uid,
+        section: (enrollmentSnap.get("section") as string | null) ?? undefined,
+        extension: ((enrollmentSnap.get("extensions") as Record<string, Extension> | undefined) ?? {})[context.asgId],
+      },
+      access: { ip: clientIp(request), codeUnlocked: unlock.get("sessionId") === context.clientSessionId },
+      now: now(),
+    });
+    const view = canViewMaterial(decision, materialId);
+    if (!view.allowed) throw new HttpsError("permission-denied", DENY_MESSAGES[view.reasons[0]!]);
+    downloadable = canDownloadMaterial(decision, materialId).allowed;
+  }
   const fileName = material.storagePath.split("/").pop() ?? "material.pdf";
   const [url] = await storage
     .bucket()

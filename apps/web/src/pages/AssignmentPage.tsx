@@ -5,13 +5,19 @@ import { CONSENT_VERSION, DENY_MESSAGES, paths, type Answer } from "@platform/sh
 import { db } from "../firebase";
 import { useAuth } from "../auth/AuthProvider";
 import { ErrorBanner } from "../components/Layout";
-import { AnswerEditor } from "../components/AnswerEditor";
 import { ChatPanel } from "../components/ChatPanel";
-import { Markdown } from "../components/Markdown";
-import { api, type AssignmentView } from "../lib/api";
+import { MaterialsPane } from "../components/MaterialsPane";
+import { Workspace } from "../components/Workspace";
+import { emptyOutput, type OutputState } from "../components/OutputPane";
+import { codeOf, languageOf } from "../components/AnswerEditor";
+import { api, type AssignmentView, type StudentQuestionView } from "../lib/api";
 import { clientSessionId } from "../lib/clientSession";
+import { clipboard } from "../lib/clipboard";
 import { createSaver, formatDue, isAnswered, withAnswer, type Answers } from "../lib/drafts";
 import { friendlyError } from "../lib/errors";
+import { SNAPSHOT_MS, useTelemetry } from "../lib/useTelemetry";
+import { pythonRunner } from "../runner/pythonRunner";
+import { RUNNABLE } from "../editor/languages";
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 
@@ -19,6 +25,7 @@ export function AssignmentPage() {
   const { courseId = "", asgId = "" } = useParams();
   const { session } = useAuth();
   const uid = session!.user.uid;
+  const isStudent = session?.role === "student";
   const [view, setView] = useState<AssignmentView | null>(null);
   const [answers, setAnswers] = useState<Answers>({});
   const [locked, setLocked] = useState(false);
@@ -27,25 +34,25 @@ export function AssignmentPage() {
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [confirming, setConfirming] = useState(false);
   const [receipt, setReceipt] = useState<string | null>(null);
+  const [output, setOutput] = useState<OutputState>(emptyOutput);
+  const [stdin, setStdin] = useState("");
+  const [runsLeft, setRunsLeft] = useState<number | null>(null);
+  const [pythonReady, setPythonReady] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
   const answersRef = useRef<Answers>({});
+  const lastSnapshot = useRef(new Map<string, string>());
+  const telemetry = useTelemetry(courseId, asgId, isStudent);
 
   const draftPath = paths.draft(courseId, asgId, uid);
   const saver = useMemo(
-    () =>
-      createSaver<Answers>(
-        (value) => setDoc(doc(db, draftPath), { uid, courseId, asgId, answers: value, updatedAt: Date.now() }),
-        setSaveState,
-      ),
+    () => createSaver<Answers>((value) => setDoc(doc(db, draftPath), { uid, courseId, asgId, answers: value, updatedAt: Date.now() }), setSaveState),
     [draftPath, uid, courseId, asgId],
   );
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [v, draft] = await Promise.all([
-        api.getAssignmentView({ courseId, asgId, clientSessionId: clientSessionId() }),
-        getDoc(doc(db, draftPath)),
-      ]);
+      const [v, draft] = await Promise.all([api.getAssignmentView({ courseId, asgId, clientSessionId: clientSessionId() }), getDoc(doc(db, draftPath))]);
       setView(v.data);
       const saved = (draft.get("answers") as Answers | undefined) ?? {};
       answersRef.current = saved;
@@ -60,6 +67,16 @@ export function AssignmentPage() {
     void load();
   }, [load]);
 
+  // Page-wide copy tracking (internal vs external pastes) and Python warm-up for code assignments.
+  useEffect(() => clipboard.attach(document), []);
+  const hasCode = view?.questions.some((q) => q.type === "code" && q.visible) ?? false;
+  useEffect(() => {
+    if (!hasCode) return;
+    const r = pythonRunner();
+    r.warmUp();
+    return r.onReady(setPythonReady);
+  }, [hasCode]);
+
   useEffect(() => {
     const onLeave = () => void saver.flush();
     window.addEventListener("beforeunload", onLeave);
@@ -69,26 +86,104 @@ export function AssignmentPage() {
     };
   }, [saver]);
 
+  const q = view?.questions[current];
+
+  const snapshot = useCallback(
+    (question: StudentQuestionView | undefined) => {
+      if (!question || question.type !== "code" || !question.visible) return;
+      const a = answersRef.current[question.id];
+      const code = codeOf(question, a);
+      if (lastSnapshot.current.get(question.id) === code) return;
+      lastSnapshot.current.set(question.id, code);
+      telemetry.log(question.id, { type: "snapshot", clientTs: Date.now(), language: languageOf(question, a), code });
+    },
+    [telemetry],
+  );
+
+  // Periodic snapshots of the current code question; focus loss/regain on any visible question.
+  useEffect(() => {
+    if (!q?.visible) return;
+    const id = setInterval(() => snapshot(q), SNAPSHOT_MS);
+    const onVisibility = () => telemetry.log(q.id, { type: "focus", clientTs: Date.now(), state: document.visibilityState === "hidden" ? "lost" : "regained" });
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisibility);
+      snapshot(q);
+    };
+  }, [q, snapshot, telemetry]);
+
   const update = (qId: string, patch: Answer) => {
+    const question = view?.questions.find((x) => x.id === qId);
+    if (question?.type === "code" && patch.language && patch.language !== languageOf(question, answersRef.current[qId])) {
+      telemetry.log(qId, { type: "language", clientTs: Date.now(), language: patch.language });
+    }
     const next = withAnswer(answersRef.current, qId, patch);
     answersRef.current = next;
     setAnswers(next);
     saver.schedule(next);
   };
 
+  const run = useCallback(
+    async (question: StudentQuestionView) => {
+      const a = answersRef.current[question.id];
+      const language = languageOf(question, a);
+      if (!RUNNABLE.has(language)) return;
+      setOutput({ ...emptyOutput, status: "loading" });
+      try {
+        const gate = await api.startRun({ courseId, asgId, qId: question.id, language, clientSessionId: clientSessionId() });
+        if (!gate.data.allowed) {
+          setOutput({ ...emptyOutput, status: "error", note: gate.data.messages[0] ?? "Running is not allowed." });
+          return;
+        }
+        setRunsLeft(gate.data.runsLeft);
+      } catch (e) {
+        setOutput({ ...emptyOutput, status: "error", note: friendlyError(e) });
+        return;
+      }
+      snapshot(question);
+      setOutput({ ...emptyOutput, status: "running" });
+      const result = await pythonRunner().run(codeOf(question, a), stdin, (stream, text) =>
+        setOutput((o) => {
+          const chunks = [...o.chunks];
+          const last = chunks[chunks.length - 1];
+          if (last && last.stream === stream) chunks[chunks.length - 1] = { stream, text: last.text + text };
+          else chunks.push({ stream, text });
+          return { ...o, chunks };
+        }),
+      );
+      setOutput((o) => ({
+        ...o,
+        status: result.timedOut ? "timeout" : result.ok ? "done" : "error",
+        durationMs: result.durationMs,
+        note: result.truncated ? "\n[output truncated at 100,000 characters]" : null,
+      }));
+      telemetry.log(question.id, {
+        type: "run",
+        clientTs: Date.now(),
+        language,
+        ok: result.ok,
+        timedOut: result.timedOut,
+        durationMs: Math.min(result.durationMs, 600_000),
+        stdoutChars: result.stdout.length,
+        stderr: result.stderr.slice(0, 4000),
+      });
+    },
+    [courseId, asgId, stdin, snapshot, telemetry],
+  );
+
   async function submit() {
     setConfirming(false);
     setError(null);
     try {
-      await saver.flush();
+      view?.questions.forEach((x) => snapshot(x));
+      await Promise.all([saver.flush(), telemetry.flushAll()]);
       const r = await api.submitAssignment({ courseId, asgId, clientSessionId: clientSessionId() });
       if (!r.data.ok) {
         setError(r.data.messages[0] ?? "Could not submit.");
         return;
       }
-      setReceipt(
-        `Submitted (version ${r.data.version}) at ${new Date(r.data.submittedAt).toLocaleString()}${r.data.late ? `, late: ${r.data.latePenaltyPct}% penalty` : ""}.`,
-      );
+      setReceipt(`Submitted (version ${r.data.version}) at ${new Date(r.data.submittedAt).toLocaleString()}${r.data.late ? `, late: ${r.data.latePenaltyPct}% penalty` : ""}.`);
       await load();
     } catch (e) {
       setError(friendlyError(e));
@@ -100,15 +195,14 @@ export function AssignmentPage() {
   const a = view.assignment;
   if (a.needsCode) return <CodeEntry courseId={courseId} asgId={asgId} title={a.title} onUnlocked={load} />;
 
-  const q = view.questions[current];
   const editable = a.canAttempt && !locked;
   const answeredCount = view.questions.filter((x) => isAnswered(answers[x.id])).length;
-  const consentAccepted = session?.role !== "student" || (session.consent?.version === CONSENT_VERSION && session.consent.accepted);
+  const consentAccepted = !isStudent || (session?.consent?.version === CONSENT_VERSION && session.consent.accepted);
   const limitReached = a.maxSubmissions !== null && view.submissions >= a.maxSubmissions;
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-3 flex flex-wrap items-center gap-3">
         <Link to={`/courses/${courseId}`} className="text-sm text-teal-600 hover:underline">Back to course</Link>
         <h1 className="mr-auto text-xl font-semibold text-navy-900">{a.title}</h1>
         <PhaseBadge phase={a.phase} />
@@ -121,67 +215,45 @@ export function AssignmentPage() {
       {!a.canAttempt && a.denyReasons.length > 0 && <p className="mb-3 rounded-md bg-slate-100 px-4 py-2 text-sm text-slate-700">{DENY_MESSAGES[a.denyReasons[0]!]}</p>}
       <ErrorBanner message={error} />
       {receipt && <p className="mb-3 rounded-md bg-teal-50 px-4 py-2 text-sm text-teal-600">{receipt}</p>}
+      {toast && (
+        <p role="status" className="mb-3 rounded-md bg-amber-50 px-4 py-2 text-sm text-amber-800">
+          {toast}
+        </p>
+      )}
 
-      <div className="grid gap-4 lg:grid-cols-[12rem_minmax(0,1fr)_minmax(0,26rem)]">
-        <nav aria-label="Questions" className="space-y-1">
-          {view.questions.map((x, i) => (
-            <button
-              key={x.id}
-              type="button"
-              onClick={() => setCurrent(i)}
-              className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm ${i === current ? "bg-navy-900 text-white" : "bg-white text-slate-700 hover:bg-slate-100"}`}
-            >
-              <span className="truncate">{x.title || `Question ${i + 1}`}</span>
-              {isAnswered(answers[x.id]) && <span aria-label="answered" className={i === current ? "text-teal-50" : "text-teal-600"}>●</span>}
-            </button>
-          ))}
-          <div className="pt-4">
-            <p className="mb-2 text-xs text-slate-500">
-              {answeredCount} of {view.questions.length} answered · {view.submissions} submission{view.submissions === 1 ? "" : "s"}
-              {a.maxSubmissions !== null && ` of ${a.maxSubmissions}`}
-            </p>
-            <button
-              type="button"
-              disabled={!a.canAttempt || limitReached}
-              onClick={() => setConfirming(true)}
-              className="w-full rounded-md bg-teal-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40"
-            >
-              {view.submissions > 0 ? "Resubmit" : "Submit"}
-            </button>
-          </div>
-        </nav>
-
-        <section className="min-w-0 rounded-lg border border-slate-200 bg-white p-5">
-          {!q ? (
-            <p className="text-sm text-slate-500">This assignment has no questions yet.</p>
-          ) : !q.visible ? (
-            <p className="text-sm text-slate-600">{q.denyReasons[0] ? DENY_MESSAGES[q.denyReasons[0]] : "Not available."}</p>
-          ) : (
-            <>
-              <div className="mb-4 flex items-baseline justify-between gap-4">
-                <h2 className="font-semibold text-navy-900">{q.title || `Question ${current + 1}`}</h2>
-                <span className="shrink-0 text-xs text-slate-500">{q.points} points</span>
-              </div>
-              <div className="mb-5"><Markdown>{q.prompt ?? ""}</Markdown></div>
-              <AnswerEditor question={q} answer={answers[q.id]} disabled={!editable} onChange={(patch) => update(q.id, patch)} />
-            </>
-          )}
-        </section>
-
-        {q?.visible ? (
+      <Workspace
+        view={view}
+        current={current}
+        setCurrent={(i) => {
+          setCurrent(i);
+          setOutput(emptyOutput);
+        }}
+        answers={answers}
+        editable={editable}
+        onAnswer={update}
+        onPaste={(question, info) => {
+          telemetry.log(question.id, { type: "paste", clientTs: Date.now(), text: info.text.slice(0, 20_000), source: info.source, blocked: info.blocked });
+          if (info.blocked) {
+            setToast("Pasting from outside the platform is turned off for this question.");
+            setTimeout(() => setToast(null), 4000);
+          }
+        }}
+        onSubmitClick={() => setConfirming(true)}
+        submitDisabled={!a.canAttempt || limitReached}
+        chat={(question) => (
           <ChatPanel
-            key={q.id}
+            key={question.id}
             uid={uid}
             courseId={courseId}
             asgId={asgId}
-            question={q}
+            question={question}
             consentAccepted={consentAccepted}
-            getCode={q.type === "code" ? () => answersRef.current[q.id]?.code ?? q.starterCode ?? undefined : undefined}
+            getCode={question.type === "code" ? () => codeOf(question, answersRef.current[question.id]) : undefined}
           />
-        ) : (
-          <div />
         )}
-      </div>
+        materials={(question) => <MaterialsPane key={question.id} courseId={courseId} asgId={asgId} question={question} />}
+        runner={{ output, stdin, setStdin, run: (question) => void run(question), clear: () => setOutput(emptyOutput), pythonReady, runsLeft }}
+      />
 
       {confirming && (
         <div role="dialog" aria-modal="true" aria-labelledby="confirm-title" className="fixed inset-0 z-30 flex items-center justify-center bg-navy-900/40 p-6">
@@ -231,19 +303,9 @@ function CodeEntry({ courseId, asgId, title, onUnlocked }: { courseId: string; a
     <form onSubmit={submit} className="mx-auto mt-10 max-w-sm rounded-xl border border-slate-200 bg-white p-6 text-center">
       <h1 className="font-semibold text-navy-900">{title}</h1>
       <p className="mt-2 text-sm text-slate-600">Enter the access code shown in the lab.</p>
-      <input
-        aria-label="Access code"
-        value={code}
-        onChange={(e) => setCode(e.target.value)}
-        autoFocus
-        autoComplete="off"
-        maxLength={20}
-        className="mt-4 w-full rounded-md border border-slate-300 px-3 py-3 text-center font-mono text-2xl tracking-[0.3em] uppercase"
-      />
+      <input aria-label="Access code" value={code} onChange={(e) => setCode(e.target.value)} autoFocus autoComplete="off" maxLength={20} className="mt-4 w-full rounded-md border border-slate-300 px-3 py-3 text-center font-mono text-2xl tracking-[0.3em] uppercase" />
       {message && <p role="alert" className="mt-3 text-sm text-brick-600">{message}</p>}
-      <button disabled={busy || code.trim() === ""} className="mt-4 w-full rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
-        Unlock
-      </button>
+      <button disabled={busy || code.trim() === ""} className="mt-4 w-full rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Unlock</button>
     </form>
   );
 }

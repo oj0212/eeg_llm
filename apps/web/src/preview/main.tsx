@@ -3,15 +3,19 @@
  * screens can be checked without a Firebase backend. Not part of the build.
  */
 import { createRoot } from "react-dom/client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Question, type Assignment } from "@platform/shared";
 import "../styles.css";
-import { AnswerEditor } from "../components/AnswerEditor";
+import { codeOf } from "../components/AnswerEditor";
+import { Workspace } from "../components/Workspace";
+import { emptyOutput, type OutputState } from "../components/OutputPane";
+import { pythonRunner } from "../runner/pythonRunner";
+import { clipboard } from "../lib/clipboard";
+import { withAnswer, type Answers } from "../lib/drafts";
 import { ChatPanel } from "../components/ChatPanel";
-import { Markdown } from "../components/Markdown";
 import { PermissionsEditor } from "../components/PermissionsEditor";
 import { StudentPreview } from "../components/StudentPreview";
-import type { StudentQuestionView } from "../lib/api";
+import type { AssignmentView, StudentQuestionView } from "../lib/api";
 import { inherited } from "../lib/permissionsEditor";
 
 const q: StudentQuestionView = {
@@ -22,36 +26,52 @@ const q: StudentQuestionView = {
 };
 
 function Student() {
-  const [answer, setAnswer] = useState({ text: "This is a load-use data hazard: add needs $t0 in EX, but lw only produces it at the end of MEM." });
+  const codeQ: StudentQuestionView = {
+    ...q, id: "q2", type: "code", title: "Fibonacci", maxWords: null, language: "python",
+    prompt: "Write `fib(n)` and print the first 10 Fibonacci numbers.", starterCode: "def fib(n):\n    pass\n",
+    externalPaste: (new URLSearchParams(location.search).get("paste") as "deny" | null) ?? "log",
+  };
+  const view: AssignmentView = {
+    assignment: { id: "a", title: "Lab 3", window: { availableFrom: 0, dueAt: Date.now() + 86_400_000, hardCloseAt: Date.now() + 86_400_000 }, phase: "open", latePenaltyPctNow: 0, latePolicy: null, maxSubmissions: null, accessMode: "anywhere", needsCode: false, canAttempt: true, denyReasons: [] },
+    questions: [q, codeQ], submissions: 0, lastSubmittedAt: null, serverTime: Date.now(),
+  };
+  const start = new URLSearchParams(location.search).get("q") === "code" ? 1 : 0;
+  const [current, setCurrent] = useState(start);
+  const [answers, setAnswers] = useState<Answers>({ q1: { text: "This is a load-use data hazard: add needs $t0 in EX, but lw only produces it at the end of MEM." } });
+  const [output, setOutput] = useState<OutputState>(emptyOutput);
+  const [stdin, setStdin] = useState("");
+  const [ready, setReady] = useState(false);
+  const [pastes, setPastes] = useState<string[]>([]);
+  useEffect(() => clipboard.attach(document), []);
+  useEffect(() => {
+    const r = pythonRunner();
+    r.warmUp();
+    return r.onReady(setReady);
+  }, []);
+  const run = async (question: StudentQuestionView) => {
+    setOutput({ ...emptyOutput, status: "running" });
+    const res = await pythonRunner().run(codeOf(question, answers[question.id]), stdin, (stream, text) =>
+      setOutput((o) => ({ ...o, chunks: [...o.chunks, { stream, text }] })),
+    );
+    setOutput((o) => ({ ...o, status: res.timedOut ? "timeout" : res.ok ? "done" : "error", durationMs: res.durationMs }));
+  };
   return (
-    <div className="mx-auto max-w-7xl p-6">
-      <div className="mb-4 flex items-center gap-3">
-        <h1 className="mr-auto text-xl font-semibold text-navy-900">Lab 3: Pipelining</h1>
-        <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-600">Open</span>
-        <span className="text-sm text-slate-600">Due Fri 22 Jan, 23:59</span>
-        <span className="text-xs text-slate-500">Draft saved</span>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-[12rem_minmax(0,1fr)_minmax(0,26rem)]">
-        <nav className="space-y-1">
-          {["Pipeline hazards", "Forwarding paths", "CPI calculation"].map((t, i) => (
-            <button key={t} className={`flex w-full justify-between rounded-md px-3 py-2 text-left text-sm ${i === 0 ? "bg-navy-900 text-white" : "bg-white text-slate-700"}`}>
-              <span>{t}</span>{i === 0 && <span className="text-teal-50">●</span>}
-            </button>
-          ))}
-          <div className="pt-4"><p className="mb-2 text-xs text-slate-500">1 of 3 answered · 0 submissions</p>
-            <button className="w-full rounded-md bg-teal-600 px-3 py-2 text-sm font-semibold text-white">Submit</button></div>
-        </nav>
-        <section className="rounded-lg border border-slate-200 bg-white p-5">
-          <div className="mb-4 flex justify-between"><h2 className="font-semibold text-navy-900">Pipeline hazards</h2><span className="text-xs text-slate-500">10 points</span></div>
-          <div className="mb-5"><Markdown>{q.prompt!}</Markdown></div>
-          <AnswerEditor question={q} answer={answer} disabled={false} onChange={(p) => setAnswer({ ...answer, ...p } as typeof answer)} />
-        </section>
-        <ChatPanel uid="u" courseId="c" asgId="a" question={q} consentAccepted initialMessages={[
-          { role: "user", text: "Why can't forwarding fix a load followed by a dependent add?", model: "claude" },
-          { role: "assistant", model: "claude", text: "Forwarding moves a value from a **later stage's latch** back to the ALU input. For `lw`, the value only exists at the end of **MEM**, but `add` needs it at the start of **EX**, one cycle earlier.\n\nSo the pipeline must:\n1. stall `add` for one cycle, then\n2. forward from MEM/WB to EX." },
-          { role: "note", text: "Not sent: AI turns for this question are used up." },
-        ]} />
-      </div>
+    <div className="mx-auto max-w-[1500px] p-4">
+      <p data-testid="pastes" className="hidden">{pastes.join("|")}</p>
+      <Workspace
+        view={view} current={current} setCurrent={setCurrent} answers={answers} editable
+        onAnswer={(id, p) => setAnswers((a) => withAnswer(a, id, p))}
+        onPaste={(_q, info) => setPastes((p) => [...p, `${info.source}:${info.blocked}`])}
+        onSubmitClick={() => undefined} submitDisabled={false}
+        chat={(question) => (
+          <ChatPanel uid="u" courseId="c" asgId="a" question={question} consentAccepted initialMessages={question.id === "q1" ? [
+            { role: "user", text: "Why can't forwarding fix a load followed by a dependent add?", model: "claude" },
+            { role: "assistant", model: "claude", text: "Forwarding moves a value from a **later stage's latch** back to the ALU input. For `lw`, the value only exists at the end of **MEM**, but `add` needs it at the start of **EX**, one cycle earlier.\n\nSo the pipeline must:\n1. stall `add` for one cycle, then\n2. forward from MEM/WB to EX." },
+          ] : [{ role: "assistant", model: "gpt", text: "```python\ndef fib(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n```" }]} />
+        )}
+        materials={() => <p className="p-4 text-sm">Materials list</p>}
+        runner={{ output, stdin, setStdin, run: (question) => void run(question), clear: () => setOutput(emptyOutput), pythonReady: ready, runsLeft: null }}
+      />
     </div>
   );
 }

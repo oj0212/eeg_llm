@@ -11,7 +11,7 @@ The full build plan is the "AI-Integrated Course Platform: Complete Build Plan" 
 | 0 Design | Decisions recorded in the plan doc |
 | 1 Foundation | **Built:** repo, CI, permission engine, security rules, sign-in gate, roster, TA powers, courses, materials, notifications, web app shell |
 | 2 Core loop | **Built:** assignment builder with permissions editor and preview-as-student, lab access codes, LLM gateway (OpenRouter) with full logging and streaming chat, drafts, submission and auto-submit, consent notice |
-| 3 Workspace | Next: Monaco editor with dockable panes, code runner, paste/run telemetry |
+| 3 Workspace | **Built:** resizable workspace, Monaco editor (self-hosted), Python runner (Pyodide in a worker, 10 s timeout), stdin, run limits, paste detection and blocking, editor activity logging with server-side AI-paste matching |
 | 4 to 7 | Not started |
 
 ## Repository layout
@@ -44,6 +44,15 @@ tests/rules/       Security-rules tests (run on the Firebase emulator)
 - **Drafts and submission.** Drafts autosave to Firestore (strict rules). `submitAssignment` uses the server clock for lateness and stores immutable versions. A scheduler auto-submits non-empty drafts at each student's hard close (extensions respected).
 - **Configuration.** `OPENROUTER_API_KEY` (secret), `MODEL_MAP` (JSON of OpenRouter ids; defaults to Claude Haiku 4.5, GPT-4o mini, Gemini 2.5 Flash), `CHAT_MIN_INSTANCES` (set to 1 or 2 during lab sessions).
 
+## What Phase 3 adds
+
+- **Workspace.** Question list, question and answer, and an AI/materials side panel in resizable panes; sizes persist per browser, with "Reset layout". Code questions split into prompt, editor and output.
+- **Editor.** Monaco served from our own bundle (Python, JavaScript, C, C++, Java highlighting). No inline AI suggestions, so the chat is the only AI and all AI help is logged. Ctrl+Enter runs.
+- **Python runner.** Pyodide (self-hosted under `/pyodide`) in a Web Worker: stdin support, fresh globals per run, output capped at 100,000 characters, tracebacks trimmed to the student's own frames, 10-second limit with automatic restart. The server checks `editorRun` and `editorMaxRuns` before each run (`startRun`). Other languages can be written and submitted but not run in the browser yet.
+- **Activity logging.** Code snapshots every 20 s and on run/submit, run results, language changes, focus loss, and every paste (internal or external, blocked or not). Events are batched, retried, never duplicated, and stored by `logEditorEvents`, which decides on the server whether a paste matches one of the student's AI answers.
+- **Paste rule.** `editorExternalPaste: deny` blocks pastes from outside the platform in code and paragraph answers; copying from the question or the AI chat still works.
+- **Materials pane.** Shows only the materials the question allows; `getMaterialUrl` enforces the question's permissions when opened from an assignment.
+
 ## Running tests
 
 ```bash
@@ -53,6 +62,7 @@ pnpm test                # unit tests: shared, functions logic, web
 pnpm test:coverage       # shared package with 100% coverage gates
 pnpm test:rules          # security rules (needs Java 21; downloads the emulator)
 pnpm test:functions      # functions against the emulator
+pnpm --filter @platform/web e2e   # browser tests: Monaco, Python runner, paste handling
 ```
 
 ## Local development

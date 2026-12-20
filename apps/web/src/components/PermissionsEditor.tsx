@@ -16,9 +16,6 @@ interface Props {
   levelName: string;
 }
 
-/** Stored now, enforced when the Phase 3 code runner and editor land. */
-const PHASE3_FIELDS: Field[] = ["editorRun", "editorMaxRuns", "editorExternalPaste"];
-
 const MODEL_LABELS = { claude: "Claude", gpt: "GPT", gemini: "Gemini" };
 const LANG_LABELS = { python: "Python", javascript: "JavaScript", c: "C", cpp: "C++", java: "Java" };
 
@@ -36,10 +33,7 @@ export function PermissionsEditor({ value, inheritedFrom, onChange, materials, l
     const overridden = value[field] !== undefined;
     return (
       <div key={field} className={`grid grid-cols-[11rem_1fr_auto] items-start gap-3 rounded-md px-3 py-2 ${overridden ? "bg-teal-50" : ""}`}>
-        <span className="pt-1 text-sm text-slate-700">
-          {FIELD_LABELS[field]}
-          {PHASE3_FIELDS.includes(field) && <span className="block text-xs text-slate-400">applies once the code editor ships</span>}
-        </span>
+        <span className="pt-1 text-sm text-slate-700">{FIELD_LABELS[field]}</span>
         <div className="min-w-0">{overridden ? control : <span className="text-sm text-slate-400">Inherits: {describe(field, inheritedFrom)}</span>}</div>
         {overridden ? (
           <button type="button" onClick={() => onChange(setOverride(value, field, undefined))} className="text-xs text-slate-500 hover:underline">
@@ -142,7 +136,7 @@ export function PermissionsEditor({ value, inheritedFrom, onChange, materials, l
         "editorExternalPaste",
         <select value={p.editorExternalPaste} onChange={(e) => onChange(setOverride(value, "editorExternalPaste", e.target.value as "allow" | "deny" | "log"))} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm">
           <option value="allow">Allow</option>
-          <option value="log">Allow and log</option>
+          <option value="log">Allow (flagged in review)</option>
           <option value="deny">Block</option>
         </select>,
       )}
