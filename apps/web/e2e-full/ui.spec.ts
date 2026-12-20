@@ -61,6 +61,7 @@ for (const theme of ["Light", "Dark"] as const) {
       await student.goto(path);
       await expect(student.getByText(ready).first()).toBeVisible();
       await axe(student, `student ${path} ${theme}`);
+      if (theme === "Dark") await shot(student, `dark-student${path.replaceAll("/", "-")}`);
     }
     await prof.goto("/admin");
     await setTheme(prof, theme);
