@@ -25,5 +25,8 @@ export async function seed() {
   batch.set(db.doc(`${a}/questions/q2`), { type: "mcq", title: "", prompt: "Which stage reads memory?", points: 2, order: 1, permissions: {}, options: ["IF", "EX", "MEM"] });
   batch.set(db.doc(`${a}/questionSecrets/q2`), { correctOption: 2 });
   batch.set(db.doc(`${a}/questions/q3`), { type: "paragraph", title: "", prompt: "Explain a data hazard.", points: 3, order: 2, permissions: {} });
+  const a2 = `courses/${COURSE.id}/assignments/a2`;
+  batch.set(db.doc(a2), { title: "Lab 2: Caches", status: "published", window: { availableFrom: t - H, dueAt: t + 3 * H }, permissions: { accessMode: "lab_code" }, maxSubmissions: null, createdAt: t, updatedAt: t });
+  batch.set(db.doc(`${a2}/questions/q1`), { type: "paragraph", title: "Hit rate", prompt: "What is a cache hit rate?", points: 2, order: 0, permissions: {} });
   await batch.commit();
 }

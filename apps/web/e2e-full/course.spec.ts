@@ -4,8 +4,8 @@
  * grades, finds the chat, sets up an experiment and releases grades; the student sees them.
  */
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { PROF } from "./helpers";
 
-const PROF = { email: "prof@pilani.bits-pilani.ac.in", name: "Prof. Test" };
 const STUDENT = { email: "f20230001@pilani.bits-pilani.ac.in", name: "Asha Student" };
 const ASG = "/courses/ca/assignments/a1";
 

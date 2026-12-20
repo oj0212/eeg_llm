@@ -23,6 +23,7 @@ import {
 import type { Extension, Material, PermissionOverrides } from "@platform/shared";
 import { clientIp } from "./lib/request.js";
 import { z } from "zod";
+import { readUrl } from "./lib/urls.js";
 import { db, now, storage } from "./lib/firebase.js";
 import { parseInput, requireCaller } from "./lib/callable.js";
 import {
@@ -152,13 +153,9 @@ export const getMaterialUrl = onCall(async (request) => {
     downloadable = canDownloadMaterial(decision, materialId).allowed;
   }
   const fileName = material.storagePath.split("/").pop() ?? "material.pdf";
-  const [url] = await storage
-    .bucket()
-    .file(material.storagePath)
-    .getSignedUrl({
-      action: "read",
-      expires: now() + 10 * 60 * 1000,
-      responseDisposition: downloadable ? `attachment; filename="${fileName}"` : "inline",
-    });
+  const url = await readUrl(storage.bucket().file(material.storagePath), {
+    expiresAt: now() + 10 * 60 * 1000,
+    disposition: downloadable ? `attachment; filename="${fileName}"` : "inline",
+  });
   return { url, downloadable, title: material.title };
 });
