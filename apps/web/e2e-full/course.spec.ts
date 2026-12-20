@@ -65,6 +65,7 @@ test("student consents, codes, runs, asks the AI and submits", async () => {
   await expect(student.getByText("Before you start: how this platform uses your data")).toBeVisible();
   await shot(student, "01-student-consent");
   await student.getByRole("button", { name: "I agree" }).click();
+  await expect(student.getByRole("main").getByRole("link", { name: /Computer Architecture/ })).toBeVisible();
   await shot(student, "02-student-home");
   await student.getByRole("main").getByRole("link", { name: /Computer Architecture/ }).click();
   await expect(student.getByRole("link", { name: /Lab 1: Pipelines/ })).toBeVisible();
