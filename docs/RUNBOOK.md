@@ -39,7 +39,7 @@ To roll back, check out the previous tag and deploy it. Firestore data is forwar
 | `OPENROUTER_BASE_URL` | param | Point at the mock server for load tests. |
 | `CHAT_MIN_INSTANCES` | param | Set to 1 or 2 during lab hours to avoid cold starts; 0 otherwise. |
 | `ALLOWED_EMAIL_DOMAINS` | param | Student email domains allowed to sign in. |
-| `BACKUP_BUCKET` | param | Bucket for nightly Firestore exports. Empty turns backups off. |
+| `BACKUP_BUCKET` | param | Bucket for nightly Firestore exports; `none` (the default) turns backups off. |
 
 ## Scheduled jobs
 

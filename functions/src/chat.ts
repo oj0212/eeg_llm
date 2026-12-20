@@ -7,14 +7,15 @@ import { now } from "./lib/firebase.js";
 import { parseInput, requireCaller } from "./lib/callable.js";
 import { clientIp } from "./lib/request.js";
 import { ChatRequest, GATEWAY_MESSAGES, handleChat, type GatewayReason } from "./logic/gateway.js";
-import { parseModelMap } from "./logic/models.js";
+import { parseModelMap, DEFAULT_MODEL_MAP } from "./logic/models.js";
 import { openRouterProvider } from "./logic/openrouter.js";
 import { firestoreChatStore } from "./chatStore.js";
 
 const OPENROUTER_API_KEY = defineSecret("OPENROUTER_API_KEY");
+// A non-empty default: the CLI treats an empty default as "no default" and stops to ask for a value.
 const MODEL_MAP = defineString("MODEL_MAP", {
-  default: "",
-  description: 'JSON {"claude": "...", "gpt": "...", "gemini": "..."} of OpenRouter model ids. Blank = defaults.',
+  default: JSON.stringify(DEFAULT_MODEL_MAP),
+  description: 'JSON {"claude": "...", "gpt": "...", "gemini": "..."} of OpenRouter model ids.',
 });
 const OPENROUTER_BASE_URL = defineString("OPENROUTER_BASE_URL", { default: "https://openrouter.ai/api/v1" });
 const CHAT_MIN_INSTANCES = defineInt("CHAT_MIN_INSTANCES", { default: 0 });

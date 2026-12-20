@@ -4,7 +4,18 @@ import { writeFileSync } from "node:fs";
 
 const root = new URL("../../", import.meta.url);
 // .env.local and .secret.local are read only by the emulator, never by deploys.
-writeFileSync(new URL("functions/.env.local", root), "OPENROUTER_BASE_URL=http://127.0.0.1:8787/api/v1\nALLOWED_EMAIL_DOMAINS=pilani.bits-pilani.ac.in\n");
+// Every parameter is set so the emulator never stops to ask for one.
+writeFileSync(
+  new URL("functions/.env.local", root),
+  [
+    "OPENROUTER_BASE_URL=http://127.0.0.1:8787/api/v1",
+    "ALLOWED_EMAIL_DOMAINS=pilani.bits-pilani.ac.in",
+    'MODEL_MAP={"claude":"anthropic/claude-haiku-4.5","gpt":"openai/gpt-4o-mini","gemini":"google/gemini-2.5-flash"}',
+    "CHAT_MIN_INSTANCES=0",
+    "BACKUP_BUCKET=none",
+    "",
+  ].join("\n"),
+);
 writeFileSync(new URL("functions/.secret.local", root), "OPENROUTER_API_KEY=e2e-not-a-real-key\nPSEUDONYM_SALT=e2e-salt\n");
 const run = (cmd, env = {}) => execSync(cmd, { cwd: root, stdio: "inherit", env: { ...process.env, ...env } });
 run("pnpm --filter @platform/shared build");

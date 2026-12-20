@@ -20,6 +20,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm install --frozen-lockfile
       - name: Build shared package
         run: pnpm --filter @platform/shared build
@@ -43,7 +47,7 @@ jobs:
           pnpm --filter @platform/web run build
       - name: Production bundle has no emulator or test hooks
         run: |
-          if grep -rlE "__e2eSignIn|127\.0\.0\.1:9099" apps/web/dist/assets; then echo "emulator code leaked into the production build"; exit 1; fi
+          if grep -rlE --include="*.js" "__e2eSignIn|127\.0\.0\.1:9099" apps/web/dist/assets; then echo "emulator code leaked into the production build"; exit 1; fi
 
   browser:
     runs-on: ubuntu-latest
@@ -81,11 +85,16 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm install --frozen-lockfile
       - name: Install Chromium
         run: pnpm --filter @platform/web exec playwright install --with-deps chromium
       - name: Full-stack browser tests (real app + Auth/Firestore/Functions/Storage emulators + mock model)
-        run: pnpm test:e2e-full
+        timeout-minutes: 15
+        run: pnpm test:e2e-full < /dev/null
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

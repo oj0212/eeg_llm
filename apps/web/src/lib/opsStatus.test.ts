@@ -9,7 +9,7 @@ describe("opsWarnings", () => {
   it("flags missing, stale and failing runs", () => {
     expect(opsWarnings({ integrity: null, backup: null, backupsEnabled: false }, NOW)).toEqual([
       "The nightly integrity check has not run yet.",
-      "Nightly backups are off: set the BACKUP_BUCKET parameter.",
+      "Nightly backups are off: set the BACKUP_BUCKET parameter to a bucket name.",
     ]);
     expect(opsWarnings({ ...healthy, integrity: { lastRunAt: 0, lastOk: true, lastIssueCount: 0 }, backup: null }, NOW)).toEqual([
       "The nightly integrity check has not run in over a day.",

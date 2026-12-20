@@ -9,14 +9,18 @@ import { paths } from "@platform/shared";
 import { db, now } from "./lib/firebase.js";
 import { backupPrefix, checkIntegrity } from "./logic/integrity.js";
 
-/** Bucket for nightly Firestore exports (e.g. my-project-backups). Empty turns backups off. */
-const BACKUP_BUCKET = defineString("BACKUP_BUCKET", { default: "" });
+/** Bucket for nightly Firestore exports (e.g. my-project-backups). "none" turns backups off. */
+const BACKUP_BUCKET = defineString("BACKUP_BUCKET", { default: "none", description: 'Cloud Storage bucket for nightly Firestore exports, or "none".' });
+const backupBucket = (): string | null => {
+  const v = BACKUP_BUCKET.value().trim();
+  return v === "" || v.toLowerCase() === "none" ? null : v;
+};
 
 const DAY = 24 * 60 * 60 * 1000;
 
 /** 01:30 IST every night: full Firestore export to Cloud Storage. Keep the bucket's lifecycle rule in step with the retention policy. */
 export const nightlyBackup = onSchedule({ schedule: "30 1 * * *", timeZone: "Asia/Kolkata", timeoutSeconds: 540 }, async () => {
-  const bucket = BACKUP_BUCKET.value();
+  const bucket = backupBucket();
   if (!bucket) {
     logger.warn("nightlyBackup skipped: BACKUP_BUCKET is not set");
     return;
@@ -108,6 +112,6 @@ export const getOpsStatus = onCall(async (request) => {
   return {
     integrity: integrity.exists ? { lastRunAt: integrity.get("lastRunAt") as number, lastOk: integrity.get("lastOk") as boolean, lastIssueCount: integrity.get("lastIssueCount") as number } : null,
     backup: backup.exists ? { lastStartedAt: backup.get("lastStartedAt") as number, outputUriPrefix: backup.get("outputUriPrefix") as string } : null,
-    backupsEnabled: Boolean(BACKUP_BUCKET.value()),
+    backupsEnabled: backupBucket() !== null,
   };
 });
