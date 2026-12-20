@@ -61,7 +61,7 @@ export function AdminRoster() {
           <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} />
           Replace: remove people on this course who are not in this list
         </label>
-        <button disabled={busy || preview.length === 0} className="rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        <button disabled={busy || preview.length === 0} className="rounded-md bg-ink hover:bg-ink/85 px-4 py-2 text-sm font-semibold text-canvas disabled:opacity-50">
           {busy ? "Importing…" : "Import roster"}
         </button>
       </form>

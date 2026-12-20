@@ -47,7 +47,7 @@ export function NotificationBell({ uid }: { uid: string }) {
         <IconBell />
         Notifications
         {unread.length > 0 && (
-          <span className="ml-auto rounded-full bg-teal-600 px-2 py-0.5 text-xs font-semibold text-white">{unread.length}</span>
+          <span className="ml-auto rounded-full bg-ink hover:bg-ink/85 px-2 py-0.5 text-xs font-semibold text-canvas">{unread.length}</span>
         )}
       </button>
       {open && (

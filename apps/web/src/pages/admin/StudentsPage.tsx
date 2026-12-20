@@ -184,7 +184,7 @@ function ExtensionForm({ courseId, asg, uid, current, onDone }: { courseId: stri
       <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (optional)" maxLength={500} className="w-full rounded border border-slate-300 px-2 py-1 text-xs" />
       {error && <p className="text-xs text-brick-600">{error}</p>}
       <div className="flex gap-2">
-        <button className="rounded bg-teal-600 px-2 py-1 text-xs font-semibold text-white">Save</button>
+        <button className="rounded bg-ink hover:bg-ink/85 px-2 py-1 text-xs font-semibold text-canvas">Save</button>
         {current && <button type="button" onClick={() => void remove()} className="text-xs text-brick-600">Remove</button>}
       </div>
     </form>

@@ -146,7 +146,7 @@ export function QuestionEditor({ initial, order, inheritedFrom, materials, onSav
       {error && <p role="alert" className="text-sm text-brick-600">{error}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onCancel} className="rounded-md border border-slate-300 px-4 py-2 text-sm">Cancel</button>
-        <button disabled={busy} className="rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Save question</button>
+        <button disabled={busy} className="rounded-md bg-ink hover:bg-ink/85 px-4 py-2 text-sm font-semibold text-canvas disabled:opacity-50">Save question</button>
       </div>
     </form>
   );

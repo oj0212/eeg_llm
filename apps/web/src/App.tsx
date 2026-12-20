@@ -21,10 +21,11 @@ import { ExportsPage } from "./pages/admin/ExportsPage";
 import { AuditLogPage } from "./pages/admin/AuditLogPage";
 import { ExperimentsPage } from "./pages/admin/ExperimentsPage";
 import type { Power } from "@platform/shared";
+import { Skeleton } from "./components/Skeleton";
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { session, loading } = useAuth();
-  if (loading) return <p className="p-8 text-sm text-slate-500">Loading…</p>;
+  if (loading) return <div className="mx-auto max-w-3xl p-10"><Skeleton lines={3} /></div>;
   return session ? <>{children}</> : <Navigate to="/login" replace />;
 }
 

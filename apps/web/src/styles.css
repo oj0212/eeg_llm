@@ -15,30 +15,31 @@
  */
 :root {
   color-scheme: light;
-  --canvas: #fbfbfc;
-  --sidebar: #f2f4f5;
+  /* Neutral greys with no tint, like current AI chat apps; one restrained teal for status and focus. */
+  --canvas: #ffffff;
+  --sidebar: #f9f9f9;
   --surface: #ffffff;
-  --ink: #15191e;
-  --ink-2: #2c3e5c;
+  --ink: #0d0d0d;
+  --ink-2: #2f3a4a;
 
-  --n-50: #f6f7f8;
-  --n-100: #eef0f2;
-  --n-200: #e2e5e9;
-  --n-300: #cdd2d8;
-  --n-400: #646d78;
-  --n-500: #57606a;
-  --n-600: #48505a;
-  --n-700: #3c434c;
-  --n-800: #292e35;
-  --n-900: #1b1f24;
-  --n-950: #0f1215;
+  --n-50: #f9f9f9;
+  --n-100: #f3f3f3;
+  --n-200: #e6e6e6;
+  --n-300: #d2d2d2;
+  --n-400: #6b6b6b;
+  --n-500: #5a5a5a;
+  --n-600: #474747;
+  --n-700: #363636;
+  --n-800: #242424;
+  --n-900: #171717;
+  --n-950: #0d0d0d;
 
-  --accent: #0f6e69;
-  --accent-soft: #e3f1ef;
+  --accent: #0d6e66;
+  --accent-soft: #e5f2f0;
   --on-accent: #ffffff;
-  --info-soft: #edf1f6;
-  --danger: #b3413a;
-  --danger-soft: #fbeceA;
+  --info-soft: #f1f3f6;
+  --danger: #b4372f;
+  --danger-soft: #fdeeec;
   --on-danger: #ffffff;
   --warn-50: #fff8e6;
   --warn-100: #fdefc8;
@@ -47,53 +48,55 @@
   --warn-800: #774a04;
   --warn-900: #5b3903;
 
-  --code-bg: #1c2230;
-  --code-ink: #e6e9ef;
-  --term-bg: #12161c;
-  --term-ink: #dfe4ea;
+  --code-bg: #171717;
+  --code-ink: #ececec;
+  --term-bg: #111111;
+  --term-ink: #e3e3e3;
   --term-err: #ff9a91;
   --term-note: #f3c969;
-  --shadow: 0 1px 2px rgb(16 24 32 / 0.06), 0 8px 24px rgb(16 24 32 / 0.06);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.06);
+  --shadow-pop: 0 4px 12px rgb(0 0 0 / 0.08), 0 16px 48px rgb(0 0 0 / 0.12);
 }
 
 .dark {
   color-scheme: dark;
-  --canvas: #16181b;
-  --sidebar: #101214;
-  --surface: #1d2024;
-  --ink: #eceef1;
-  --ink-2: #c3cfe0;
+  --canvas: #212121;
+  --sidebar: #181818;
+  --surface: #262626;
+  --ink: #ececec;
+  --ink-2: #c9d3e1;
 
-  --n-50: #1b1e22;
-  --n-100: #23272c;
-  --n-200: #2d3238;
-  --n-300: #3b4148;
-  --n-400: #868f99;
-  --n-500: #9aa3ad;
-  --n-600: #acb4bd;
-  --n-700: #c5cbd2;
-  --n-800: #dadee3;
-  --n-900: #eceef1;
-  --n-950: #f6f7f8;
+  --n-50: #2a2a2a;
+  --n-100: #303030;
+  --n-200: #3a3a3a;
+  --n-300: #4a4a4a;
+  --n-400: #9d9d9d;
+  --n-500: #b0b0b0;
+  --n-600: #c4c4c4;
+  --n-700: #d4d4d4;
+  --n-800: #e3e3e3;
+  --n-900: #f0f0f0;
+  --n-950: #f7f7f7;
 
-  --accent: #4fb5ab;
-  --accent-soft: #17302e;
+  --accent: #5cc2b7;
+  --accent-soft: #1d3633;
   --on-accent: #062220;
-  --info-soft: #252b33;
-  --danger: #f08a80;
-  --danger-soft: #3a1f1d;
+  --info-soft: #2c3036;
+  --danger: #f2877d;
+  --danger-soft: #3b2220;
   --on-danger: #2a0d0b;
-  --warn-50: #2b2412;
+  --warn-50: #2f2814;
   --warn-100: #3a3015;
   --warn-300: #6e5722;
   --warn-700: #efc46a;
   --warn-800: #f3cf80;
   --warn-900: #f7dc9c;
 
-  --code-bg: #0f1216;
-  --code-ink: #e6e9ef;
-  --term-bg: #0c0e11;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 28px rgb(0 0 0 / 0.35);
+  --code-bg: #171717;
+  --code-ink: #ececec;
+  --term-bg: #141414;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.25);
+  --shadow-pop: 0 4px 12px rgb(0 0 0 / 0.4), 0 16px 48px rgb(0 0 0 / 0.45);
 }
 
 @theme inline {
@@ -135,8 +138,11 @@
   --radius-lg: 0.875rem;
   --radius-xl: 1.125rem;
   --radius-2xl: 1.5rem;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.05);
   --shadow-lg: var(--shadow);
-  --shadow-xl: var(--shadow);
+  --shadow-xl: var(--shadow-pop);
+  --animate-pop: pop 140ms ease-out;
+  --animate-rise: rise 180ms ease-out;
 }
 
 html {
@@ -190,6 +196,47 @@ html {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+.skeleton {
+  border-radius: 0.5rem;
+  background: linear-gradient(90deg, var(--n-100) 25%, var(--n-200) 37%, var(--n-100) 63%) 0 0 / 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+/* The caret at the end of an answer that is still arriving. */
+.streaming > :last-child::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.6;
+  animation: blink 1s steps(2, start) infinite;
+}
+@keyframes blink {
+  to { visibility: hidden; }
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--n-300) transparent;
 }
 
 /* Code shown as text (answers, replays, chat code blocks): dark in both themes. */

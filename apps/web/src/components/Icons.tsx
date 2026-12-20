@@ -42,3 +42,8 @@ export const Mark = (p: P) => (
     <path d="M9 1.5v3M13 1.5v3M17 1.5v3M9 21.5v3M13 21.5v3M17 21.5v3M1.5 9h3M1.5 13h3M1.5 17h3M21.5 9h3M21.5 13h3M21.5 17h3" stroke="var(--accent)" strokeWidth="1.6" strokeLinecap="round" />
   </svg>
 );
+export const IconSearch = (p: P) => (<svg {...base(p)}><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></svg>);
+export const IconChevronUpDown = (p: P) => (<svg {...base(p)}><path d="M8 9l4-4 4 4M8 15l4 4 4-4" /></svg>);
+export const IconCopy = (p: P) => (<svg {...base(p)}><rect x="9" y="9" width="11" height="11" rx="2.5" /><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15" /></svg>);
+export const IconCheck = (p: P) => (<svg {...base(p)}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>);
+export const IconEdit = (p: P) => (<svg {...base(p)}><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" /></svg>);

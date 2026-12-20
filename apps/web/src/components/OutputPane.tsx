@@ -31,7 +31,7 @@ export function OutputPane({ state, stdin, onStdin, onRun, onClear, canRun, runn
           onClick={onRun}
           disabled={!canRun || !runnable || busy}
           title="Run (Ctrl+Enter)"
-          className="rounded-lg bg-teal-600 px-3.5 py-1 text-sm font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-40"
+          className="rounded-lg bg-ink px-3.5 py-1 text-sm font-semibold text-canvas shadow-sm hover:bg-ink/85 disabled:opacity-40"
         >
           {busy ? "Running…" : "Run"}
         </button>

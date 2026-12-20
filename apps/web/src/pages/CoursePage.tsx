@@ -6,12 +6,13 @@ import { ErrorBanner, PageTitle } from "../components/Layout";
 import { friendlyError } from "../lib/errors";
 import { groupMaterials, type MaterialRow } from "../lib/materials";
 import { formatDue } from "../lib/drafts";
+import { Skeleton } from "../components/Skeleton";
 
 export function CoursePage() {
   const { courseId = "" } = useParams();
   const [title, setTitle] = useState("");
   const [materials, setMaterials] = useState<MaterialRow[] | null>(null);
-  const [assignments, setAssignments] = useState<{ id: string; title: string; dueAt: number; hardCloseAt: number }[]>([]);
+  const [assignments, setAssignments] = useState<{ id: string; title: string; opensAt: number; dueAt: number; hardCloseAt: number }[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -24,8 +25,8 @@ export function CoursePage() {
         setAssignments(
           snap.docs
             .map((d) => {
-              const w = d.get("window") as { dueAt: number; hardCloseAt?: number };
-              return { id: d.id, title: d.get("title") as string, dueAt: w.dueAt, hardCloseAt: w.hardCloseAt ?? w.dueAt };
+              const w = d.get("window") as { availableFrom?: number; dueAt: number; hardCloseAt?: number };
+              return { id: d.id, title: d.get("title") as string, opensAt: w.availableFrom ?? 0, dueAt: w.dueAt, hardCloseAt: w.hardCloseAt ?? w.dueAt };
             })
             .sort((a, b) => a.dueAt - b.dueAt),
         ),
@@ -48,20 +49,22 @@ export function CoursePage() {
     <>
       <PageTitle title={title} subtitle="Assignments and course materials" />
       <ErrorBanner message={error} />
-      {materials === null && !error && <p className="text-sm text-slate-500">Loading…</p>}
+      {materials === null && !error && <Skeleton lines={3} title={false} />}
       {materials?.length === 0 && assignments.length === 0 && <p className="text-sm text-slate-600">Nothing has been published yet.</p>}
       {assignments.length > 0 && (
         <section className="mb-8">
           <h2 className="mb-3 text-base font-semibold">Assignments</h2>
           <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-surface">
             {assignments.map((a) => {
-              const closed = Date.now() > a.hardCloseAt;
+              const now = Date.now();
+              const closed = now > a.hardCloseAt;
+              const upcoming = now < a.opensAt;
               return (
                 <li key={a.id}>
                   <Link to={`/courses/${courseId}/assignments/${a.id}`} className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-slate-50">
                     <span className="text-sm font-medium">{a.title}</span>
-                    <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs ${closed ? "bg-slate-100 text-slate-500" : "bg-teal-50 text-teal-600"}`}>
-                      {closed ? "Closed" : `Due ${formatDue(a.dueAt)}`}
+                    <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs ${closed || upcoming ? "bg-slate-100 text-slate-500" : "bg-teal-50 text-teal-600"}`}>
+                      {closed ? "Closed" : upcoming ? `Opens ${formatDue(a.opensAt)}` : `Due ${formatDue(a.dueAt)}`}
                     </span>
                   </Link>
                 </li>

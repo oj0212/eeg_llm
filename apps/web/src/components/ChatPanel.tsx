@@ -7,6 +7,7 @@ import { friendlyError } from "../lib/errors";
 import { clientSessionId } from "../lib/clientSession";
 import { Markdown } from "./Markdown";
 import { IconArrowUp, IconPlus, IconSparkle, IconStop } from "./Icons";
+import { CopyButton } from "./CopyButton";
 
 export const MODEL_LABELS: Record<ModelKey, string> = { claude: "Claude", gpt: "GPT", gemini: "Gemini" };
 
@@ -147,7 +148,12 @@ export function ChatPanel({ uid, courseId, asgId, question, consentAccepted, get
   return (
     <Shell>
       <div className="flex-1 overflow-y-auto px-4 py-4" aria-live="polite">
-        {loading && <p className="text-sm text-slate-400">Loading chat…</p>}
+        {loading && (
+          <div role="status" aria-label="Loading chat" className="space-y-4">
+            <div className="skeleton ml-auto h-9 w-2/3 rounded-2xl" />
+            <div className="skeleton h-20 w-full" />
+          </div>
+        )}
         {!loading && messages.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center px-2 pb-6 text-center">
             <span className="mb-3 grid h-10 w-10 place-items-center rounded-full bg-teal-50 text-teal-600"><IconSparkle /></span>
@@ -181,7 +187,20 @@ export function ChatPanel({ uid, courseId, asgId, question, consentAccepted, get
                 <span aria-hidden className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-teal-50 text-teal-600"><IconSparkle width={14} height={14} /></span>
                 <div className="min-w-0 flex-1">
                   <p className="mb-1 text-xs font-medium text-slate-500">{m.model ? MODEL_LABELS[m.model] : "AI"}</p>
-                  {m.text ? <Markdown>{m.text}</Markdown> : <p className="animate-pulse text-sm text-slate-400">Thinking…</p>}
+                  {m.text ? (
+                    <Markdown streaming={busy && i === messages.length - 1}>{m.text}</Markdown>
+                  ) : (
+                    <p className="flex items-center gap-1 py-1 text-sm text-slate-500" aria-label="Thinking">
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400 [animation-delay:-0.3s]" />
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400 [animation-delay:-0.15s]" />
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400" />
+                    </p>
+                  )}
+                  {m.text && !(busy && i === messages.length - 1) && (
+                    <div className="mt-1 -ml-1.5">
+                      <CopyButton text={m.text} />
+                    </div>
+                  )}
                 </div>
               </div>
             ),
@@ -235,7 +254,7 @@ export function ChatPanel({ uid, courseId, asgId, question, consentAccepted, get
                 <IconStop width={14} height={14} />
               </button>
             ) : (
-              <button aria-label="Send" title="Send (Enter)" disabled={input.trim() === "" || !model} className="ml-auto grid h-8 w-8 place-items-center rounded-full bg-teal-600 text-white disabled:bg-slate-200 disabled:text-slate-400">
+              <button aria-label="Send" title="Send (Enter)" disabled={input.trim() === "" || !model} className="ml-auto grid h-8 w-8 place-items-center rounded-full bg-ink hover:bg-ink/85 text-canvas disabled:bg-slate-200 disabled:text-slate-400">
                 <IconArrowUp width={16} height={16} />
               </button>
             )}

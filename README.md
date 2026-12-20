@@ -4,6 +4,9 @@ AI-integrated course platform for the Cognition & Neural Dynamics Lab, BITS Pila
 
 The full build plan is the "AI-Integrated Course Platform: Complete Build Plan" doc. This repo follows its phases.
 
+
+**Just want to try it?** See [QUICKSTART.md](QUICKSTART.md): `pnpm install && pnpm demo` runs the whole platform locally with a demo course and accounts.
+
 ## Status
 
 | Phase | State |

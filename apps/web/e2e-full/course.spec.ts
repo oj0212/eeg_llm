@@ -98,7 +98,7 @@ test("student consents, codes, runs, asks the AI and submits", async () => {
 
 test("instructor grades, finds the chat, drafts an experiment and releases grades", async () => {
   await prof.goto("/admin");
-  await expect(prof.getByRole("status")).toContainText("integrity check has not run yet");
+  await expect(prof.getByRole("status").filter({ hasText: "integrity" })).toContainText("integrity check has not run yet");
   await shot(prof, "10-admin-home");
   await prof.goto("/admin/courses/ca/assignments/a1");
   if (process.env.E2E_SHOTS) {
@@ -143,6 +143,8 @@ test("instructor grades, finds the chat, drafts an experiment and releases grade
 
 test("student sees released grades", async () => {
   await student.reload();
+  // Collapsed by default so the workspace keeps the full screen; one click opens the breakdown.
+  await student.getByText("Your grade: 9 / 10").click();
   await expect(student.getByText("Question 2: 2 / 2")).toBeVisible();
   await expect(student.getByText("Question 3: 2 / 3")).toBeVisible();
   await expect(student.getByText("Question 1: 5 / 5")).toBeVisible();

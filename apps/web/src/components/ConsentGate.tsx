@@ -42,7 +42,7 @@ export function ConsentGate({ children }: { children: ReactNode }) {
       </div>
       {error && <p role="alert" className="mt-4 rounded-md bg-brick-50 px-3 py-2 text-sm text-brick-600">{error}</p>}
       <div className="mt-6 flex gap-3">
-        <button type="button" disabled={busy} onClick={() => void answer(true)} className="rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        <button type="button" disabled={busy} onClick={() => void answer(true)} className="rounded-md bg-ink hover:bg-ink/85 px-4 py-2 text-sm font-semibold text-canvas disabled:opacity-50">
           I agree
         </button>
         <button type="button" disabled={busy} onClick={() => void answer(false)} className="rounded-md border border-slate-300 px-4 py-2 text-sm disabled:opacity-50">

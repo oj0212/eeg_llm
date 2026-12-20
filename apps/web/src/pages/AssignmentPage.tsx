@@ -20,6 +20,7 @@ import { friendlyError } from "../lib/errors";
 import { SNAPSHOT_MS, useTelemetry } from "../lib/useTelemetry";
 import { pythonRunner } from "../runner/pythonRunner";
 import { RUNNABLE } from "../editor/languages";
+import { Skeleton } from "../components/Skeleton";
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 
@@ -193,7 +194,7 @@ export function AssignmentPage() {
   }
 
   if (error && !view) return <ErrorBanner message={error} />;
-  if (!view) return <p className="text-sm text-slate-500">Loading…</p>;
+  if (!view) return <Skeleton lines={4} />;
   const a = view.assignment;
   if (a.needsCode) return <CodeEntry courseId={courseId} asgId={asgId} title={a.title} onUnlocked={load} />;
 
@@ -272,7 +273,7 @@ export function AssignmentPage() {
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setConfirming(false)} className="rounded-md border border-slate-300 px-4 py-2 text-sm">Cancel</button>
-              <button type="button" onClick={() => void submit()} className="rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white">Submit</button>
+              <button type="button" onClick={() => void submit()} className="rounded-md bg-ink hover:bg-ink/85 px-4 py-2 text-sm font-semibold text-canvas">Submit</button>
             </div>
           </div>
         </div>
@@ -311,7 +312,7 @@ function CodeEntry({ courseId, asgId, title, onUnlocked }: { courseId: string; a
       <p className="mt-2 text-sm text-slate-500">Enter the access code shown in the lab.</p>
       <input aria-label="Access code" value={code} onChange={(e) => setCode(e.target.value)} autoFocus autoComplete="off" maxLength={20} className="mt-4 w-full rounded-md border border-slate-300 px-3 py-3 text-center font-mono text-2xl tracking-[0.3em] uppercase" />
       {message && <p role="alert" className="mt-3 text-sm text-brick-600">{message}</p>}
-      <button disabled={busy || code.trim() === ""} className="mt-4 w-full rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Unlock</button>
+      <button disabled={busy || code.trim() === ""} className="mt-4 w-full rounded-xl bg-ink hover:bg-ink/85 px-4 py-2.5 text-sm font-semibold text-canvas disabled:opacity-50">Unlock</button>
     </form>
   );
 }

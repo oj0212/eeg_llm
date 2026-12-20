@@ -84,7 +84,7 @@ export function ExportsPage() {
             <option value="jsonl">JSONL (analysis scripts)</option>
           </select>
         </label>
-        <button disabled={busy || effectiveKinds.length === 0} className="rounded-md bg-teal-600 px-4 py-2 font-semibold text-white disabled:opacity-50">{busy ? "Exporting…" : "Export"}</button>
+        <button disabled={busy || effectiveKinds.length === 0} className="rounded-md bg-ink hover:bg-ink/85 px-4 py-2 font-semibold text-canvas disabled:opacity-50">{busy ? "Exporting…" : "Export"}</button>
       </form>
       {files.length > 0 && (
         <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-surface">
