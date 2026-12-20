@@ -108,7 +108,8 @@ pnpm dev                                           # terminal 2
 3. Authentication: enable **Google** sign-in, then **upgrade to Identity Platform** (required for blocking functions). Add your hosting domain to authorized domains.
 4. Grant the default compute service account **Service Account Token Creator** on itself (needed for signed material URLs).
 5. The student email domain is the `ALLOWED_EMAIL_DOMAINS` parameter (default `pilani.bits-pilani.ac.in`); the deploy prompts for it or reads `functions/.env.<project>`.
-6. Deploy: `firebase deploy --project staging`.
+6. Web app config: in the Firebase console, add a **Web app** to the project and copy its config into `apps/web/.env.staging` (same keys as `.env.example`, with `VITE_USE_EMULATORS=false`). Build it: `pnpm --filter @platform/web build -- --mode staging`. For production use `.env.prod` and `--mode prod`. Hosting serves whatever is in `apps/web/dist`, so always build for the project you are about to deploy.
+   Then deploy: `firebase deploy --project staging`.
 7. In the Auth console, register the blocking functions `beforecreated` and `beforesignedin` (Settings > Blocking functions).
 8. Set the secrets: `firebase functions:secrets:set OPENROUTER_API_KEY --project staging` and `firebase functions:secrets:set PSEUDONYM_SALT --project staging` (any long random string; keep it, or pseudonyms change).
 9. Bootstrap the first admins: `GOOGLE_CLOUD_PROJECT=<id> pnpm seed:admin prof@... "Prof. Name" you@... "Your Name"`.
