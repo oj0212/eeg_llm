@@ -10,3 +10,7 @@ coverage/
 infra/emulator-seed/
 functions/.runtimeconfig.json
 .DS_Store
+apps/web/public/pyodide/
+apps/web/e2e-dist/
+apps/web/test-results/
+apps/web/playwright-report/

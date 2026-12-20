@@ -84,7 +84,10 @@ export function ChatPanel({ uid, courseId, asgId, question, consentAccepted, get
     };
   }, [uid, courseId, asgId, question.id, initialMessages]);
 
-  useEffect(() => bottom.current?.scrollIntoView({ block: "end" }), [messages]);
+  // Braces matter: newer Chrome returns a Promise from scrollIntoView, which React rejects as an effect cleanup.
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ block: "end" });
+  }, [messages]);
 
   async function send(e: FormEvent) {
     e.preventDefault();
@@ -209,11 +212,8 @@ export function ChatPanel({ uid, courseId, asgId, question, consentAccepted, get
 
 function Shell({ children, actions }: { children: React.ReactNode; actions?: React.ReactNode }) {
   return (
-    <section aria-label="AI assistant" className="flex h-full min-h-[24rem] flex-col rounded-lg border border-slate-200 bg-white">
-      <header className="flex items-center gap-2 border-b border-slate-200 px-4 py-2">
-        <h2 className="mr-auto text-sm font-semibold text-navy-900">AI assistant</h2>
-        {actions}
-      </header>
+    <section aria-label="AI assistant" className="flex h-full flex-col bg-white">
+      {actions && <header className="flex items-center justify-end gap-2 border-b border-slate-200 px-3 py-1.5">{actions}</header>}
       {children}
     </section>
   );

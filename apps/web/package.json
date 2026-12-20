@@ -4,22 +4,28 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "dev": "node scripts/copy-pyodide.mjs && vite",
+    "build": "node scripts/copy-pyodide.mjs && tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "e2e": "playwright test"
   },
   "dependencies": {
+    "@monaco-editor/react": "^4.7.0",
     "firebase": "^11.10.0",
+    "monaco-editor": "~0.52.2",
+    "pyodide": "~0.27.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^9.1.0",
+    "react-resizable-panels": "^2.1.9",
     "react-router": "^7.18.8",
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
     "@platform/shared": "workspace:*",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.9.1",

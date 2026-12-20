@@ -2,6 +2,7 @@
  * Cloud Functions entry point (region asia-south1).
  * Phase 1: sign-in gate, roster, staff powers, courses, materials, notifications.
  * Phase 2: assignments, access codes, LLM chat gateway, drafts and submission, consent.
+ * Phase 3: run gating and editor activity logging.
  */
 export { beforecreated, beforesignedin } from "./auth.js";
 export { importRoster } from "./roster.js";
@@ -20,3 +21,4 @@ export {
 export { chat } from "./chat.js";
 export { autoSubmit, submitAssignment } from "./submissions.js";
 export { setConsent } from "./consent.js";
+export { logEditorEvents, startRun } from "./workspace.js";
