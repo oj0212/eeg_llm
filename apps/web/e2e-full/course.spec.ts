@@ -143,6 +143,8 @@ test("instructor grades, finds the chat, drafts an experiment and releases grade
 
 test("student sees released grades", async () => {
   await student.reload();
+  // Collapsed by default so the workspace keeps the full screen; one click opens the breakdown.
+  await student.getByText("Your grade: 9 / 10").click();
   await expect(student.getByText("Question 2: 2 / 2")).toBeVisible();
   await expect(student.getByText("Question 3: 2 / 3")).toBeVisible();
   await expect(student.getByText("Question 1: 5 / 5")).toBeVisible();

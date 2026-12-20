@@ -17,7 +17,7 @@ export function ReleasedGrades({ courseId, asgId, uid, view }: { courseId: strin
   const max = view.questions.reduce((s, q) => s + q.points, 0);
   const final = Math.round(raw * (100 - grades.latePenaltyPct)) / 100;
   return (
-    <details className="mb-3 rounded-lg border border-teal-600/30 bg-teal-50 px-4 py-3 text-sm" open>
+    <details className="mb-3 rounded-lg border border-teal-600/30 bg-teal-50 px-4 py-2.5 text-sm">
       <summary className="cursor-pointer font-semibold text-navy-900">
         Your grade: {final} / {max}
         {grades.latePenaltyPct > 0 && <span className="font-normal text-brick-600"> (raw {raw}, late penalty {grades.latePenaltyPct}%)</span>}
