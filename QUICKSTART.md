@@ -63,6 +63,8 @@ Each real message costs well under a rupee (see `docs/COSTS.md`).
 - **Grading:** grade Lab 1 by question, release, and see the grade as the student.
 - **Experiments:** draft one, allocate students, activate; students' chats with the chosen model then follow the hidden instructions.
 
+The yellow box on the staff home page (integrity check not run, backups off) is expected in the demo: those are nightly jobs of a real deployment.
+
 ## If something goes wrong
 
 - **"Java is needed"**: install Java 21 and open a new terminal.
