@@ -50,6 +50,8 @@ export default function CodeEditor({ value, language, readOnly, pasteRule, onCha
   }, []);
 
   const onMount: OnMount = (editor, monaco) => {
+    // Monaco measures character widths once; if IBM Plex Mono arrives later, text and cursor drift apart.
+    document.fonts?.ready.then(() => monaco.editor.remeasureFonts()).catch(() => undefined);
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => latest.current.onRun?.());
   };
 

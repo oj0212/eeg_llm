@@ -38,6 +38,8 @@ export function ChatPanel({ uid, courseId, asgId, question, consentAccepted, get
   const [loading, setLoading] = useState(true);
   const abort = useRef<AbortController | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
+  /** A message sent before the previous chat finished loading waits here, so loading cannot overwrite it. */
+  const queued = useRef<string | null>(null);
 
   useEffect(() => {
     if (!question.allowedModels.includes(model as ModelKey)) setModel(question.allowedModels[0]);
@@ -86,6 +88,14 @@ export function ChatPanel({ uid, courseId, asgId, question, consentAccepted, get
     };
   }, [uid, courseId, asgId, question.id, initialMessages]);
 
+  useEffect(() => {
+    if (loading || !queued.current) return;
+    const text = queued.current;
+    queued.current = null;
+    void send(undefined, text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
+
   // Braces matter: newer Chrome returns a Promise from scrollIntoView, which React rejects as an effect cleanup.
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "end" });
@@ -95,6 +105,10 @@ export function ChatPanel({ uid, courseId, asgId, question, consentAccepted, get
     e?.preventDefault();
     const text = (preset ?? input).trim();
     if (!text || !model || busy) return;
+    if (loading) {
+      queued.current = text;
+      return;
+    }
     setInput("");
     setBusy(true);
     setMessages((m) => [...m, { role: "user", text, model }, { role: "assistant", text: "", model, streaming: true }]);
