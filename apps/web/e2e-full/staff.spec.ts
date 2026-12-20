@@ -52,7 +52,8 @@ test("a published material notifies students and opens for them", async () => {
   await bell.click();
   await shot(ravi!, "08-student-notification");
   await ravi!.getByRole("link", { name: /Week 1 slides/ }).first().click();
-  const frame = ravi!.locator("iframe");
+  // By title: Safari also has Firebase Auth's hidden iframe on the page.
+  const frame = ravi!.locator('iframe[title="Week 1 slides"]');
   await expect(frame).toBeVisible();
   const src = (await frame.getAttribute("src"))!;
   expect(src, "the viewer should load the file from Storage").toMatch(/^https?:\/\/[^/]+\/v0\/b\//);
