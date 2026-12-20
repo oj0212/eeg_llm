@@ -97,6 +97,12 @@ service cloud.firestore {
     }
 
     // ---------- Phase 2+ collections (locked down from day one) ----------
+    // Ids of per-student documents end in _{uid}. A read of one that does not exist
+    // yet (a first visit) has no resource to check, so the id decides.
+    function ownsId(docId) {
+      return docId.matches('.+_' + uid());
+    }
+
     match /drafts/{draftId} {
       // draftId = {courseId}__{asgId}_{uid}. Drafts are the student's own scratch
       // space; what counts is the submission, which the server snapshots.
@@ -108,7 +114,7 @@ service cloud.firestore {
           && request.resource.data.get('locked', false) == false
           && request.resource.data.keys().hasOnly(['uid', 'courseId', 'asgId', 'answers', 'updatedAt', 'locked']);
       }
-      allow read: if signedIn() && resource.data.uid == uid();
+      allow read: if signedIn() && ownsId(draftId) && (resource == null || resource.data.uid == uid());
       allow create: if signedIn() && validDraft();
       allow update: if signedIn()
         && resource.data.uid == uid()
@@ -118,7 +124,7 @@ service cloud.firestore {
     }
 
     match /submissions/{subId} {
-      allow read: if signedIn() && (resource.data.uid == uid() || hasPower('grade'));
+      allow read: if signedIn() && ((ownsId(subId) && (resource == null || resource.data.uid == uid())) || hasPower('grade'));
       allow write: if false;
       match /versions/{versionId} {
         allow read: if signedIn() && (resource.data.uid == uid() || hasPower('grade'));
@@ -129,7 +135,7 @@ service cloud.firestore {
     match /grades/{gradeId} {
       // A student sees their own grades only after release; MCQ auto-scores would otherwise leak the key.
       allow read: if signedIn()
-        && ((resource.data.uid == uid() && resource.data.get('released', false) == true) || hasPower('grade'));
+        && ((ownsId(gradeId) && (resource == null || (resource.data.uid == uid() && resource.data.get('released', false) == true))) || hasPower('grade'));
       allow write: if false;
     }
 

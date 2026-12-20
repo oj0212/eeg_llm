@@ -316,6 +316,22 @@ describe("Phase 2 server-only collections", () => {
   });
 });
 
+describe("first visits: reading your own documents before they exist", () => {
+  it("lets a student read their own missing draft, submission and grades, but not someone else's", async () => {
+    await assertSucceeds(getDoc(doc(student(), "drafts/ca__a9_stu1")));
+    await assertSucceeds(getDoc(doc(student(), "submissions/ca__a9_stu1")));
+    await assertSucceeds(getDoc(doc(student(), "grades/ca__a9_stu1")));
+    await assertFails(getDoc(doc(student(), "drafts/ca__a9_stu2")));
+    await assertFails(getDoc(doc(student(), "submissions/ca__a9_stu2")));
+    await assertFails(getDoc(doc(student(), "grades/ca__a9_stu2")));
+  });
+  it("does not let a uid that is a suffix of another read the other's documents", async () => {
+    const tu1 = env.authenticatedContext("tu1", { role: "student" }).firestore();
+    await assertFails(getDoc(doc(tu1, "drafts/ca__a1_stu1")));
+    await assertFails(getDoc(doc(tu1, "drafts/ca__a9_stu1")));
+  });
+});
+
 describe("operations collections are server-only", () => {
   it("hides chat locks and ops records from everyone", async () => {
     await assertFails(getDoc(doc(student(), "chatLocks/stu1")));
