@@ -89,7 +89,7 @@ test("Ctrl/Cmd+K finds any page and goes there", async () => {
   await expect(prof.getByRole("heading", { name: "Computer Architecture" })).toBeVisible();
   await prof.keyboard.press(`${mod(prof)}+K`);
   const dialog = prof.getByRole("dialog", { name: "Search and commands" });
-  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("combobox")).toBeFocused();
   await prof.keyboard.type("chats");
   await expect(dialog.getByRole("option").first()).toContainText("Chats");
   await prof.keyboard.press("Enter");
@@ -97,8 +97,9 @@ test("Ctrl/Cmd+K finds any page and goes there", async () => {
   await expect(dialog).toBeHidden();
   // The sidebar button opens the same search.
   await prof.getByRole("button", { name: /^Search/ }).click();
+  await expect(dialog.getByRole("combobox")).toBeFocused();
   await prof.keyboard.type("computer architecture");
-  await expect(prof.getByRole("dialog").getByRole("option").first()).toContainText("Computer Architecture");
+  await expect(dialog.getByRole("option").first()).toContainText("Computer Architecture");
   await prof.keyboard.press("Enter");
   await expect(prof).toHaveURL(/\/courses\/ca$/);
 });

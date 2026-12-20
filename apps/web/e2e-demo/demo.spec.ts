@@ -23,7 +23,7 @@ test("the professor finds the simulated class activity", async ({ browser }) => 
   await prof.goto("/admin/courses/ca/chats");
   await prof.getByRole("button", { name: /Aarav Sharma/ }).first().click();
   await expect(prof.getByText("How should I check the two previous instructions?")).toBeVisible();
-  await expect(prof.getByText("Code history")).toBeVisible();
+  await expect(prof.getByText("Code history").first()).toBeVisible();
 });
 
 test("a student sees materials, released quiz grades and gets AI help", async ({ browser }) => {

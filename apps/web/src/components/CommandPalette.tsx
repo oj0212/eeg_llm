@@ -55,6 +55,7 @@ export function CommandPalette({ open, onClose, courses, staff, can, onSignOut }
           <IconSearch className="shrink-0 text-slate-400" />
           <input
             ref={input}
+            autoFocus
             role="combobox"
             aria-expanded="true"
             aria-controls="command-list"
