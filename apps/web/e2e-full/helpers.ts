@@ -54,3 +54,11 @@ export function pdfBytes(): Buffer {
   body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return Buffer.from(body);
 }
+
+/** Saves a screenshot when E2E_SHOTS names a folder (used to show what the app looks like). */
+export async function shot(page: Page, name: string) {
+  const dir = process.env.E2E_SHOTS;
+  if (!dir) return;
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: `${dir}/${name}.jpg`, type: "jpeg", quality: 82 });
+}

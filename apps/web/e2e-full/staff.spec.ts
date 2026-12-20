@@ -4,7 +4,7 @@
  * the projector is entered.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { PROF, dump, pdfBytes, signIn, trySignIn } from "./helpers";
+import { PROF, dump, pdfBytes, shot, signIn, trySignIn } from "./helpers";
 
 const RAVI = { email: "f20230002@pilani.bits-pilani.ac.in", name: "Ravi Second" };
 
@@ -31,6 +31,7 @@ test("a student can sign in only after the roster import adds them", async ({ br
   await expect(prof.getByText("1 rows ready.")).toBeVisible();
   await prof.getByRole("button", { name: "Import roster" }).click();
   await expect(prof.getByText(/Imported 1 people/)).toBeVisible();
+  await shot(prof, "16-roster-import");
 
   ravi = await signIn(browser, RAVI, errors);
   await ravi.getByRole("button", { name: "I agree" }).click();
@@ -44,10 +45,12 @@ test("a published material notifies students and opens for them", async () => {
   await prof.getByLabel("Publish now").check();
   await prof.getByRole("button", { name: "Upload" }).click();
   await expect(prof.getByText("Week 1 slides")).toBeVisible();
+  await shot(prof, "17-materials");
 
   const bell = ravi!.getByRole("button", { name: /Notifications, [1-9]\d* unread/ });
   await expect(bell).toBeVisible({ timeout: 30_000 });
   await bell.click();
+  await shot(ravi!, "08-student-notification");
   await ravi!.getByRole("link", { name: /Week 1 slides/ }).first().click();
   const frame = ravi!.locator("iframe");
   await expect(frame).toBeVisible();
@@ -60,6 +63,7 @@ test("a published material notifies students and opens for them", async () => {
 test("a lab-code assignment opens only with the code shown in the lab", async () => {
   await ravi!.goto("/courses/ca/assignments/a2");
   await expect(ravi!.getByText("Enter the access code shown in the lab.")).toBeVisible();
+  await shot(ravi!, "09-student-lab-code");
   await ravi!.getByLabel("Access code").fill("WRONG1");
   await ravi!.getByRole("button", { name: "Unlock" }).click();
   await expect(ravi!.getByRole("alert")).toContainText(/not correct/);
@@ -67,10 +71,20 @@ test("a lab-code assignment opens only with the code shown in the lab", async ()
   await prof.goto("/admin/courses/ca/assignments/a2/code");
   const code = (await prof.getByText("Fixed lab code").locator("xpath=following-sibling::p[1]").innerText()).trim();
   expect(code).toMatch(/^[A-Z2-9]{6}$/);
+  await shot(prof, "18-lab-code-projector");
 
   await ravi!.getByLabel("Access code").fill(code.toLowerCase());
   await ravi!.getByRole("button", { name: "Unlock" }).click();
   await expect(ravi!.getByText("What is a cache hit rate?")).toBeVisible();
+});
+
+test("staff pages render (screenshots only)", async () => {
+  test.skip(!process.env.E2E_SHOTS, "only when taking screenshots");
+  await prof.goto("/admin/courses/ca/students");
+  await expect(prof.getByText("Asha Student").first()).toBeVisible();
+  await shot(prof, "19-students");
+  await prof.goto("/admin/staff");
+  await shot(prof, "20-staff-powers");
 });
 
 test("no uncaught errors", () => {

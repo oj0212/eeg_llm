@@ -4,7 +4,7 @@
  * grades, finds the chat, sets up an experiment and releases grades; the student sees them.
  */
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { PROF } from "./helpers";
+import { PROF, shot } from "./helpers";
 
 const STUDENT = { email: "f20230001@pilani.bits-pilani.ac.in", name: "Asha Student" };
 const ASG = "/courses/ca/assignments/a1";
@@ -63,8 +63,12 @@ test("a student off the roster cannot sign in", async ({ browser }) => {
 
 test("student consents, codes, runs, asks the AI and submits", async () => {
   await expect(student.getByText("Before you start: how this platform uses your data")).toBeVisible();
+  await shot(student, "01-student-consent");
   await student.getByRole("button", { name: "I agree" }).click();
+  await shot(student, "02-student-home");
   await student.getByRole("link", { name: /Computer Architecture/ }).click();
+  await expect(student.getByRole("link", { name: /Lab 1: Pipelines/ })).toBeVisible();
+  await shot(student, "03-student-course");
   await student.getByRole("link", { name: /Lab 1: Pipelines/ }).click();
 
   await expect(student.locator(".monaco-editor")).toBeVisible({ timeout: 30_000 });
@@ -76,26 +80,36 @@ test("student consents, codes, runs, asks the AI and submits", async () => {
   await student.getByLabel("Message").fill("How do I add two numbers in Python?");
   await student.getByLabel("Message").press("Enter");
   await expect(student.getByText(/Think about what each pipeline stage/)).toBeVisible({ timeout: 60_000 });
+  await shot(student, "04-student-code-run-and-ai");
 
   const nav = student.getByRole("navigation", { name: "Questions" });
   await nav.getByRole("button", { name: /Question 2/ }).click();
   await student.getByLabel("MEM").check();
+  await shot(student, "05-student-mcq");
   await nav.getByRole("button", { name: /Question 3/ }).click();
   await student.getByLabel("Your answer").fill("A data hazard happens when an instruction needs a value that an earlier instruction has not written yet.");
 
   await nav.getByRole("button", { name: "Submit", exact: true }).click();
   await student.getByRole("dialog").getByRole("button", { name: "Submit", exact: true }).click();
   await expect(student.getByText(/Submitted \(version 1\)/)).toBeVisible();
+  await shot(student, "06-student-submitted");
 });
 
 test("instructor grades, finds the chat, drafts an experiment and releases grades", async () => {
   await prof.goto("/admin");
   await expect(prof.getByRole("status")).toContainText("integrity check has not run yet");
+  await shot(prof, "10-admin-home");
+  await prof.goto("/admin/courses/ca/assignments/a1");
+  if (process.env.E2E_SHOTS) {
+    await prof.waitForTimeout(2500);
+    await shot(prof, "11-assignment-builder");
+  }
 
   await prof.goto("/admin/courses/ca/assignments/a1/grading");
   const question = prof.locator("aside").getByRole("combobox");
   await question.selectOption({ index: 2 });
   await expect(prof.getByText("A data hazard happens")).toBeVisible();
+  await shot(prof, "12-grading-queue");
   await prof.getByLabel(/Score \/ 3/).fill("2");
   await prof.getByRole("button", { name: "Save and next" }).click();
   await question.selectOption({ index: 0 });
@@ -105,6 +119,7 @@ test("instructor grades, finds the chat, drafts an experiment and releases grade
 
   await prof.getByRole("tab", { name: "Gradebook" }).click();
   await expect(prof.getByRole("table")).toContainText("9");
+  await shot(prof, "13-gradebook");
   prof.once("dialog", (d) => void d.accept());
   await prof.getByRole("button", { name: "Release grades" }).click();
   await expect(prof.getByRole("button", { name: "Withdraw grades" })).toBeVisible();
@@ -113,6 +128,7 @@ test("instructor grades, finds the chat, drafts an experiment and releases grade
   await prof.getByRole("button", { name: /Asha Student/ }).first().click();
   await expect(prof.getByText("How do I add two numbers in Python?").first()).toBeVisible();
   await expect(prof.getByText(/Think about what each pipeline stage/).first()).toBeVisible();
+  await shot(prof, "14-chat-explorer-with-code-replay");
 
   await prof.goto("/admin/courses/ca/experiments");
   await prof.getByRole("button", { name: "New experiment" }).click();
@@ -121,6 +137,7 @@ test("instructor grades, finds the chat, drafts an experiment and releases grade
   await expect(prof.getByRole("heading", { name: "Socratic pilot" })).toBeVisible();
   await prof.getByRole("button", { name: "Allocate students" }).click();
   await expect(prof.getByRole("cell", { name: "P1" })).toBeVisible();
+  await shot(prof, "15-experiments");
 });
 
 test("student sees released grades", async () => {
@@ -128,6 +145,7 @@ test("student sees released grades", async () => {
   await expect(student.getByText("Question 2: 2 / 2")).toBeVisible();
   await expect(student.getByText("Question 3: 2 / 3")).toBeVisible();
   await expect(student.getByText("Question 1: 5 / 5")).toBeVisible();
+  await shot(student, "07-student-grades");
 });
 
 test("no uncaught errors in either browser", () => {
