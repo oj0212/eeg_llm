@@ -94,6 +94,8 @@ beforeEach(async () => {
     await setDoc(doc(db, "courses/ca/assignments/a1/secrets/access"), { labCode: "ABC234" });
     await setDoc(doc(db, "unlocks/ca__a1__stu1"), { uid: "stu1", sessionId: "s" });
     await setDoc(doc(db, "usage/stu1__2027-01-10"), { uid: "stu1", tokens: 10 });
+    await setDoc(doc(db, "grades/ca__a1_stu1"), { uid: "stu1", released: false, questions: { q1: { score: 2 } } });
+    await setDoc(doc(db, "grades/ca__a2_stu1"), { uid: "stu1", released: true, questions: { q1: { score: 1 } } });
     await setDoc(doc(db, "usage/stu2__2027-01-10"), { uid: "stu2", tokens: 10 });
   });
 });
@@ -133,6 +135,10 @@ describe("courses and enrollments", () => {
     await assertSucceeds(getDoc(doc(student(), "courses/ca/enrollments/stu1")));
     await assertFails(getDoc(doc(student(), "courses/ca/enrollments/stu2")));
     await assertFails(setDoc(doc(student(), "courses/ca/enrollments/stu1"), { section: "P2" }));
+  });
+  it("shows enrollments (names, emails) only to staff who may see identities", async () => {
+    await assertSucceeds(getDoc(doc(ta(), "courses/ca/enrollments/stu2")));
+    await assertFails(getDoc(doc(ta(without("view_identities")), "courses/ca/enrollments/stu2")));
   });
 });
 
@@ -265,6 +271,22 @@ describe("drafts", () => {
     });
     await assertFails(updateDoc(doc(student(), "drafts/ca__a1_stu1"), { answers: { q1: { text: "late" } } }));
     await assertFails(updateDoc(doc(student(), "drafts/ca__a1_stu1"), { locked: false }));
+  });
+});
+
+describe("grades", () => {
+  it("hides a student's grades until they are released", async () => {
+    await assertFails(getDoc(doc(student(), "grades/ca__a1_stu1")));
+    await assertSucceeds(getDoc(doc(student(), "grades/ca__a2_stu1")));
+  });
+  it("never shows one student another's grades, and lets graders read all", async () => {
+    await assertFails(getDoc(doc(otherStudent(), "grades/ca__a2_stu1")));
+    await assertSucceeds(getDoc(doc(ta(), "grades/ca__a1_stu1")));
+    await assertFails(getDoc(doc(ta(without("grade")), "grades/ca__a1_stu1")));
+  });
+  it("blocks every client write", async () => {
+    await assertFails(setDoc(doc(student(), "grades/ca__a2_stu1"), { uid: "stu1", released: true, questions: { q1: { score: 99 } } }));
+    await assertFails(setDoc(doc(admin(), "grades/ca__a1_stu1"), { uid: "stu1" }));
   });
 });
 

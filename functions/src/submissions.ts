@@ -8,6 +8,17 @@ import { db, now } from "./lib/firebase.js";
 import { parseInput, requireCaller } from "./lib/callable.js";
 import { clientIp } from "./lib/request.js";
 import { planAutoSubmissions, planSubmission } from "./logic/submit.js";
+import { autoGradeMcq, type QuestionScoreInfo } from "./logic/grading.js";
+
+/** Question info and MCQ keys for grading. Reads go through the transaction when one is given. */
+async function gradingInfo(courseId: string, asgId: string, tx?: FirebaseFirestore.Transaction) {
+  const qRef = db.collection(paths.questions(courseId, asgId));
+  const kRef = db.collection(`courses/${courseId}/assignments/${asgId}/questionSecrets`);
+  const [qs, ks] = tx ? await Promise.all([tx.get(qRef), tx.get(kRef)]) : await Promise.all([qRef.get(), kRef.get()]);
+  const questions: QuestionScoreInfo[] = qs.docs.map((d) => ({ id: d.id, type: d.get("type"), points: d.get("points") }));
+  const keys: Record<string, number | undefined> = Object.fromEntries(ks.docs.map((d) => [d.id, d.get("correctOption") as number | undefined]));
+  return { questions, keys };
+}
 import { chunk } from "./logic/notifications.js";
 import { DENY_MESSAGES } from "@platform/shared";
 
@@ -24,6 +35,8 @@ export const submitAssignment = onCall(async (request) => {
   return db.runTransaction(async (tx) => {
     const subRef = db.doc(paths.submission(courseId, asgId, uid));
     const draftRef = db.doc(paths.draft(courseId, asgId, uid));
+    const gradesRef = db.doc(paths.grades(courseId, asgId, uid));
+    const [info, gradesSnap] = await Promise.all([gradingInfo(courseId, asgId, tx), tx.get(gradesRef)]);
     const [course, asgSnap, enrollment, unlock, questions, draft, sub] = await Promise.all([
       tx.get(db.doc(paths.course(courseId))),
       tx.get(db.doc(paths.assignment(courseId, asgId))),
@@ -69,6 +82,19 @@ export const submitAssignment = onCall(async (request) => {
       updatedAt: t,
     });
     if (asg.maxSubmissions !== null && v.version >= asg.maxSubmissions && draft.exists) tx.update(draftRef, { locked: true });
+    // MCQ scores go to the grades doc (hidden until release), never to the submission the student can read.
+    const auto = autoGradeMcq(v.answers, info.questions, info.keys, t);
+    const prior = (gradesSnap.get("questions") as Record<string, unknown> | undefined) ?? {};
+    tx.set(gradesRef, {
+      uid,
+      courseId,
+      asgId,
+      questions: { ...prior, ...Object.fromEntries(Object.entries(auto).map(([q, g]) => [q, { ...g, version: v.version }])) },
+      latestVersion: v.version,
+      latePenaltyPct: v.latePenaltyPct,
+      released: (gradesSnap.get("released") as boolean | undefined) ?? false,
+      updatedAt: t,
+    });
     return { ok: true as const, version: v.version, submittedAt: v.submittedAt, late: v.late, latePenaltyPct: v.latePenaltyPct };
   });
 });
@@ -104,6 +130,7 @@ export const autoSubmit = onSchedule({ schedule: "every 5 minutes", timeZone: "A
       answers: drafts.get(`${courseId}__${asgId}_${e.id}`),
       alreadySubmitted: submitted.has(`${courseId}__${asgId}_${e.id}`),
     }));
+    const info = await gradingInfo(courseId, asgId);
     const plans = planAutoSubmissions({ window: asg.window, latePolicy: asg.latePolicy, questionIds: questions.docs.map((d) => d.id), candidates, now: t });
     for (const group of chunk(plans, 200)) {
       const batch = db.batch();
@@ -118,6 +145,17 @@ export const autoSubmit = onSchedule({ schedule: "every 5 minutes", timeZone: "A
           updatedAt: t,
         });
         batch.update(db.doc(paths.draft(courseId, asgId, uid)), { locked: true });
+        const auto = autoGradeMcq(version.answers, info.questions, info.keys, t);
+        batch.set(db.doc(paths.grades(courseId, asgId, uid)), {
+          uid,
+          courseId,
+          asgId,
+          questions: Object.fromEntries(Object.entries(auto).map(([q, g]) => [q, { ...g, version: 1 }])),
+          latestVersion: 1,
+          latePenaltyPct: version.latePenaltyPct,
+          released: false,
+          updatedAt: t,
+        });
       }
       await batch.commit();
     }

@@ -63,6 +63,7 @@ describe("Phase 2 paths", () => {
       paths.chatSessionPrivate("s"),
       paths.usageDaily("u", "2027-01-10"),
       paths.usageQuestion("c", "a", "q", "u"),
+      paths.grades("c", "a", "u"),
     ]).toEqual([
       "courses/c/assignments/a/questions",
       "courses/c/assignments/a/questionSecrets/q",
@@ -73,6 +74,7 @@ describe("Phase 2 paths", () => {
       "chatSessionsPrivate/s",
       "usage/u__2027-01-10",
       "usage/c__a__q__u",
+      "grades/c__a_u",
     ]);
   });
 });
