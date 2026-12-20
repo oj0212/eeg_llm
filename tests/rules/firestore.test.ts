@@ -316,6 +316,15 @@ describe("Phase 2 server-only collections", () => {
   });
 });
 
+describe("operations collections are server-only", () => {
+  it("hides chat locks and ops records from everyone", async () => {
+    await assertFails(getDoc(doc(student(), "chatLocks/stu1")));
+    await assertFails(setDoc(doc(student(), "chatLocks/stu1"), { uid: "stu1", lockedAt: 0 }));
+    await assertFails(getDoc(doc(admin(), "ops/integrity")));
+    await assertFails(setDoc(doc(admin(), "ops/backup"), { x: 1 }));
+  });
+});
+
 describe("default deny", () => {
   it("denies unknown collections", async () => {
     await assertFails(getDoc(doc(admin(), "random/x")));

@@ -41,7 +41,19 @@ class FakeStore implements ChatStore {
   turns: { sessionId: string; turn: ChatTurn }[] = [];
   sessions: { uid: string; armId: string | null; expId: string | null }[] = [];
   usage: { uid: string; day: string; tokens: number }[] = [];
+  locked = new Set<string>();
+  lockCalls: string[] = [];
   constructor(private ctx: ChatContext | null) {}
+  async acquireLock(uid: string) {
+    this.lockCalls.push(`acquire:${uid}`);
+    if (this.locked.has(uid)) return false;
+    this.locked.add(uid);
+    return true;
+  }
+  async releaseLock(uid: string) {
+    this.lockCalls.push(`release:${uid}`);
+    this.locked.delete(uid);
+  }
   async load() {
     return this.ctx;
   }
@@ -370,8 +382,48 @@ describe("handleChat: provider failures still produce a complete record", () => 
   });
 });
 
+describe("handleChat: one answer at a time per student", () => {
+  it("refuses a second message while one is being answered, and releases the lock afterwards", async () => {
+    const store = new FakeStore(context());
+    store.locked.add("u1");
+    const prov = provider(okEvents);
+    const r = await handleChat(deps(store, prov).d, "u1", request());
+    expect(r).toMatchObject({ ok: false, reasons: ["busy"] });
+    expect(prov.calls).toEqual([]);
+    store.locked.clear();
+    const ok = await handleChat(deps(store, prov).d, "u1", request());
+    expect(ok.ok).toBe(true);
+    expect(store.locked.size).toBe(0);
+    expect(store.lockCalls.slice(-2)).toEqual(["acquire:u1", "release:u1"]);
+  });
+
+  it("releases the lock even when storage fails mid-answer", async () => {
+    const store = new FakeStore(context());
+    store.recordUsage = async () => {
+      throw new Error("firestore down");
+    };
+    await expect(handleChat(deps(store, provider(okEvents)).d, "u1", request())).rejects.toThrow("firestore down");
+    expect(store.locked.size).toBe(0);
+  });
+
+  it("does not take the lock for blocked attempts", async () => {
+    const store = new FakeStore(context({ question: { title: "Q", prompt: "P", permissions: { llmEnabled: "deny" } } }));
+    await handleChat(deps(store, provider(okEvents)).d, "u1", request());
+    expect(store.lockCalls).toEqual([]);
+  });
+});
+
+describe("lockIsFree", () => {
+  it("frees a lock after the TTL", async () => {
+    const { lockIsFree, CHAT_LOCK_TTL_MS } = await import("../../src/logic/gateway.js");
+    expect(lockIsFree(null, 5)).toBe(true);
+    expect(lockIsFree(0, CHAT_LOCK_TTL_MS - 1)).toBe(false);
+    expect(lockIsFree(0, CHAT_LOCK_TTL_MS)).toBe(true);
+  });
+});
+
 describe("GATEWAY_MESSAGES", () => {
   it("covers every gateway-specific reason", () => {
-    expect(Object.keys(GATEWAY_MESSAGES).sort()).toEqual(["consent_required", "invalid_session", "not_enrolled", "not_found"]);
+    expect(Object.keys(GATEWAY_MESSAGES).sort()).toEqual(["busy", "consent_required", "invalid_session", "not_enrolled", "not_found"]);
   });
 });

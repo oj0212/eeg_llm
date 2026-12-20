@@ -56,7 +56,17 @@ export interface ChatContext {
   arm: { armId: string | null; expId: string | null; instructions: string | null };
 }
 
+/** A chat lock older than this is treated as abandoned (e.g. the function instance crashed). */
+export const CHAT_LOCK_TTL_MS = 3 * 60 * 1000;
+
+export function lockIsFree(lockedAt: number | null, now: number): boolean {
+  return lockedAt === null || now - lockedAt >= CHAT_LOCK_TTL_MS;
+}
+
 export interface ChatStore {
+  /** One answer at a time per student, so parallel requests cannot slip past turn and token limits. */
+  acquireLock(uid: string, now: number): Promise<boolean>;
+  releaseLock(uid: string): Promise<void>;
   load(uid: string, req: ChatRequest, day: string): Promise<ChatContext | null>;
   createSession(uid: string, req: ChatRequest, arm: { armId: string | null; expId: string | null }, now: number): Promise<string>;
   writeTurn(sessionId: string, turn: ChatTurn): Promise<string>;
@@ -77,7 +87,7 @@ export interface GatewayDeps {
   signal: AbortSignal;
 }
 
-export type GatewayReason = DenyReason | "not_found" | "consent_required" | "not_enrolled" | "invalid_session";
+export type GatewayReason = DenyReason | "not_found" | "consent_required" | "not_enrolled" | "invalid_session" | "busy";
 
 export type ChatResult =
   | {
@@ -160,6 +170,27 @@ export async function handleChat(deps: GatewayDeps, uid: string, req: ChatReques
     return { ok: false, reasons: verdict.reasons, sessionId };
   }
 
+  if (!(await deps.store.acquireLock(uid, startedAt))) {
+    return { ok: false, reasons: ["busy"], sessionId };
+  }
+  try {
+    return await answer(deps, uid, req, ctx, decision, sessionId, baseTurn, startedAt, day);
+  } finally {
+    await deps.store.releaseLock(uid);
+  }
+}
+
+async function answer(
+  deps: GatewayDeps,
+  uid: string,
+  req: ChatRequest,
+  ctx: ChatContext,
+  decision: ReturnType<typeof resolveAccess>,
+  sessionId: string,
+  baseTurn: Omit<ChatTurn, "role" | "text" | "providerModelId" | "systemPromptHash" | "tokensIn" | "tokensOut" | "latencyMs" | "blockReasons" | "streamStatus" | "ts">,
+  startedAt: number,
+  day: string,
+): Promise<ChatResult> {
   const p = decision.permissions;
   const system = buildSystemPrompt({
     courseTitle: ctx.course.title,
@@ -244,4 +275,5 @@ export const GATEWAY_MESSAGES: Record<Exclude<GatewayReason, DenyReason>, string
   consent_required: "Please accept the data consent notice before using AI assistance.",
   not_enrolled: "You are not enrolled in this course.",
   invalid_session: "This chat cannot be continued. Start a new chat.",
+  busy: "Wait for the current answer to finish before sending another message.",
 };

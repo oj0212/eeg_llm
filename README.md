@@ -14,7 +14,7 @@ The full build plan is the "AI-Integrated Course Platform: Complete Build Plan" 
 | 3 Workspace | **Built:** resizable workspace, Monaco editor (self-hosted), Python runner (Pyodide in a worker, 10 s timeout), stdin, run limits, paste detection and blocking, editor activity logging with server-side AI-paste matching |
 | 4 Review | **Built:** grading queue and gradebook, grade release, chat explorer with code replay, students and extensions, research exports, audit log |
 | 7 Experiments | **Built:** randomized masked model behaviour with stratified seeded allocation, crossover, late joiners, kill switch |
-| 5 Hardening | In progress |
+| 5 Hardening | **Built:** chat lock, nightly backup and integrity jobs, error boundary with crash reporting, load-test kit, runbook |
 
 ## Repository layout
 
@@ -66,6 +66,14 @@ tests/rules/       Security-rules tests (run on the Firebase emulator)
 ## What Phase 7 adds
 
 - **Experiments.** Arms with hidden instructions appended to the system prompt for chosen models and assignments. Students are balanced across arms within each section using a seed (reproducible), with optional crossover offsets per assignment; late joiners go to the least-filled arm of their section. Only one active experiment may cover a given assignment and model. Arms are recorded in `chatSessionsPrivate` (never visible to students) and exported with chats. "Stop" is an instant kill switch.
+
+## What Phase 5 adds
+
+- **One answer at a time per student** (a Firestore lock with a 3-minute expiry), so parallel requests cannot get past turn or token limits.
+- **Nightly jobs:** a full Firestore export (`BACKUP_BUCKET` param) and a data integrity check that writes `ops/integrity` and logs `INTEGRITY_ISSUES` for alerting.
+- **Crash handling:** an error boundary keeps a broken screen from blanking the app (drafts are safe), and browser errors are reported to the server log as `CLIENT_ERROR`.
+- **Load-test kit** in `infra/load`: a mock model server, a staging seed script, and a k6 lab scenario with pass thresholds.
+- **[Runbook](docs/RUNBOOK.md):** release, monitoring and alerts, backup and restore, load testing, incident playbooks, pre-semester checklist.
 
 ## Running tests
 

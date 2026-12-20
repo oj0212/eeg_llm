@@ -2,13 +2,27 @@
 import { Assignment, Question, paths, type ChatTurn, type Extension, type PermissionOverrides } from "@platform/shared";
 import { logger } from "firebase-functions";
 import { FieldValue, db } from "./lib/firebase.js";
-import type { ChatContext, ChatRequest, ChatStore } from "./logic/gateway.js";
+import { lockIsFree, type ChatContext, type ChatRequest, type ChatStore } from "./logic/gateway.js";
 import type { HistoryTurn } from "./logic/prompt.js";
 import { armFor } from "./experiments.js";
 
 const HISTORY_LIMIT = 40;
 
 export const firestoreChatStore: ChatStore = {
+  async acquireLock(uid, now) {
+    const ref = db.doc(`chatLocks/${uid}`);
+    return db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!lockIsFree((snap.get("lockedAt") as number | undefined) ?? null, now)) return false;
+      tx.set(ref, { uid, lockedAt: now });
+      return true;
+    });
+  },
+
+  async releaseLock(uid) {
+    await db.doc(`chatLocks/${uid}`).delete();
+  },
+
   async load(uid, req, day) {
     const [user, enrollment, course, assignment, question, unlock, session, usageQ, usageDay] = await Promise.all([
       db.doc(paths.user(uid)).get(),

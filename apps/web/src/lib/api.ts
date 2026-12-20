@@ -1,3 +1,4 @@
+import type { OpsStatus } from "./opsStatus";
 /** Typed wrappers for every callable function, so pages never spell names or shapes by hand. */
 import { httpsCallable } from "firebase/functions";
 import type {
@@ -131,6 +132,8 @@ export type ExportKind = "chats" | "submissions" | "grades" | "editorEvents" | "
 const call = <I, O, S = unknown>(name: string) => httpsCallable<I, O, S>(functions, name);
 
 export const api = {
+  getOpsStatus: call<Record<string, never>, OpsStatus>("getOpsStatus"),
+  reportClientError: call<{ message: string; stack?: string; componentStack?: string; url: string }, { ok: true }>("reportClientError"),
   setConsent: call<{ version: string; accepted: boolean }, { ok: true }>("setConsent"),
   getAssignmentView: call<{ courseId: string; asgId: string; clientSessionId: string }, AssignmentView>("getAssignmentView"),
   unlockAssignment: call<{ courseId: string; asgId: string; code: string; clientSessionId: string }, { ok: boolean; message: string }>(

@@ -1,4 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { api } from "../../lib/api";
+import { opsWarnings } from "../../lib/opsStatus";
 import { Link } from "react-router";
 import { httpsCallable } from "firebase/functions";
 import { functions } from "../../firebase";
@@ -19,6 +21,11 @@ export function AdminHome() {
   const [message, setMessage] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  useEffect(() => {
+    if (session?.role !== "admin") return;
+    api.getOpsStatus({}).then((r) => setWarnings(opsWarnings(r.data, Date.now()))).catch(() => setWarnings(["Could not load the status of the nightly jobs."]));
+  }, [session?.role]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -40,6 +47,11 @@ export function AdminHome() {
     <>
       <PageTitle title="Admin" subtitle="Courses, materials, roster and staff" />
       <ErrorBanner message={error ? friendlyError(error) : null} />
+      {warnings.length > 0 && (
+        <div role="status" className="mb-6 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {warnings.map((w) => <p key={w}>{w}</p>)}
+        </div>
+      )}
       <ul className="mb-10 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
         {(courses ?? []).map((c) => (
           <li key={c.id} className="flex flex-wrap items-center gap-3 px-5 py-4">

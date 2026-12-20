@@ -15,6 +15,7 @@
     "test:emulator": "vitest run --dir test/emulator"
   },
   "dependencies": {
+    "@google-cloud/firestore": "^7.11.6",
     "firebase-admin": "^13.0.0",
     "firebase-functions": "^6.3.0",
     "zod": "^3.24.0"

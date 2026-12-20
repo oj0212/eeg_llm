@@ -1,9 +1,12 @@
-import { Link, NavLink, Outlet } from "react-router";
+import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { ErrorBoundary } from "./ErrorBoundary";
+import { reportClientError } from "../lib/clientErrors";
 import { useAuth } from "../auth/AuthProvider";
 import { NotificationBell } from "./NotificationBell";
 import { ConsentGate } from "./ConsentGate";
 
 export function Layout() {
+  const location = useLocation();
   const { session, signOutUser, can } = useAuth();
   if (!session) return null;
   const staff = session.role === "admin" || session.role === "ta";
@@ -31,7 +34,9 @@ export function Layout() {
       </header>
       <main className="mx-auto max-w-6xl px-6 py-8">
         <ConsentGate>
-          <Outlet />
+          <ErrorBoundary resetKey={location.pathname} onError={(e, info) => reportClientError(e, info.componentStack ?? undefined)}>
+            <Outlet />
+          </ErrorBoundary>
         </ConsentGate>
       </main>
     </div>

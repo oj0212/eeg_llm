@@ -27,3 +27,4 @@ export { logEditorEvents, startRun } from "./workspace.js";
 export { getGradingData, gradeAnswer, releaseGrades, setExtension } from "./grading.js";
 export { exportData } from "./exportData.js";
 export { activateExperiment, allocateExperiment, stopExperiment, upsertExperiment } from "./experiments.js";
+export { getOpsStatus, nightlyBackup, nightlyIntegrity, reportClientError } from "./ops.js";
