@@ -45,7 +45,8 @@ service cloud.firestore {
       allow write: if false; // functions only (course settings are admin-validated)
 
       match /enrollments/{userId} {
-        allow read: if signedIn() && (userId == uid() || isStaff());
+        // Enrollments hold names and emails: staff need the view_identities power.
+        allow read: if signedIn() && (userId == uid() || hasPower('view_identities'));
         allow write: if false;
       }
 
@@ -123,6 +124,13 @@ service cloud.firestore {
         allow read: if signedIn() && (resource.data.uid == uid() || hasPower('grade'));
         allow write: if false;
       }
+    }
+
+    match /grades/{gradeId} {
+      // A student sees their own grades only after release; MCQ auto-scores would otherwise leak the key.
+      allow read: if signedIn()
+        && ((resource.data.uid == uid() && resource.data.get('released', false) == true) || hasPower('grade'));
+      allow write: if false;
     }
 
     match /materialViews/{viewId} {

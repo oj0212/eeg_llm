@@ -14,6 +14,11 @@ import { AdminAssignments } from "./pages/admin/AdminAssignments";
 import { AssignmentBuilder } from "./pages/admin/AssignmentBuilder";
 import { AccessCodePage } from "./pages/admin/AccessCodePage";
 import { AssignmentPage } from "./pages/AssignmentPage";
+import { GradingPage } from "./pages/admin/GradingPage";
+import { ChatExplorer } from "./pages/admin/ChatExplorer";
+import { StudentsPage } from "./pages/admin/StudentsPage";
+import { ExportsPage } from "./pages/admin/ExportsPage";
+import { AuditLogPage } from "./pages/admin/AuditLogPage";
 import type { Power } from "@platform/shared";
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -46,6 +51,11 @@ export function App() {
             <Route path="admin/courses/:courseId/assignments" element={<RequireStaff power="edit_assignments"><AdminAssignments /></RequireStaff>} />
             <Route path="admin/courses/:courseId/assignments/:asgId" element={<RequireStaff power="edit_assignments"><AssignmentBuilder /></RequireStaff>} />
             <Route path="admin/courses/:courseId/assignments/:asgId/code" element={<RequireStaff power="edit_assignments"><AccessCodePage /></RequireStaff>} />
+            <Route path="admin/courses/:courseId/assignments/:asgId/grading" element={<RequireStaff power="grade"><GradingPage /></RequireStaff>} />
+            <Route path="admin/courses/:courseId/chats" element={<RequireStaff power="view_chats"><ChatExplorer /></RequireStaff>} />
+            <Route path="admin/courses/:courseId/students" element={<RequireStaff><StudentsPage /></RequireStaff>} />
+            <Route path="admin/courses/:courseId/exports" element={<RequireStaff power="export"><ExportsPage /></RequireStaff>} />
+            <Route path="admin/audit" element={<RequireStaff power="manage_admins"><AuditLogPage /></RequireStaff>} />
             <Route path="admin/courses/:courseId/roster" element={<RequireStaff power="manage_roster"><AdminRoster /></RequireStaff>} />
             <Route path="*" element={<p className="text-sm text-slate-600">Page not found.</p>} />
           </Route>

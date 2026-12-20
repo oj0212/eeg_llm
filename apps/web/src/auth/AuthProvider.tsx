@@ -23,7 +23,8 @@ interface AuthState {
   can: (power: Power) => boolean;
 }
 
-const AuthContext = createContext<AuthState | null>(null);
+/** Exported so the preview harness and tests can supply a session. */
+export const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);

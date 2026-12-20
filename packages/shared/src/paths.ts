@@ -25,6 +25,8 @@ export const paths = {
   submission: (courseId: string, asgId: string, uid: string) => `submissions/${courseId}__${asgId}_${uid}`,
   submissionVersion: (courseId: string, asgId: string, uid: string, version: number) =>
     `submissions/${courseId}__${asgId}_${uid}/versions/${String(version).padStart(4, "0")}`,
+  /** Ends in _{uid}; students may read it only once released. */
+  grades: (courseId: string, asgId: string, uid: string) => `grades/${courseId}__${asgId}_${uid}`,
   unlock: (courseId: string, asgId: string, uid: string) => `unlocks/${courseId}__${asgId}__${uid}`,
   chatSession: (sessionId: string) => `chatSessions/${sessionId}`,
   chatTurns: (sessionId: string) => `chatSessions/${sessionId}/turns`,

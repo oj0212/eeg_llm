@@ -44,6 +44,7 @@ export function AdminAssignments() {
             <Link to={`/admin/courses/${courseId}/assignments/${r.id}`} className="mr-auto text-sm font-medium text-navy-900 hover:underline">{r.title}</Link>
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{r.status}</span>
             <span className="text-xs text-slate-500">Due {formatDue(r.dueAt)}</span>
+            <Link to={`/admin/courses/${courseId}/assignments/${r.id}/grading`} className="text-sm text-teal-600 hover:underline">Grade</Link>
             <Link to={`/admin/courses/${courseId}/assignments/${r.id}/code`} className="text-sm text-teal-600 hover:underline">Access code</Link>
           </li>
         ))}
