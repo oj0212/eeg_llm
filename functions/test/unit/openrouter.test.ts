@@ -74,3 +74,27 @@ describe("openRouterProvider", () => {
     }
   });
 });
+
+describe("reasoningFor", () => {
+  it("caps Gemini 2.5 thinking and leaves other models alone", async () => {
+    const { reasoningFor, DEFAULT_THINKING_BUDGET } = await import("../../src/logic/openrouter.js");
+    expect(reasoningFor("google/gemini-2.5-flash")).toEqual({ max_tokens: DEFAULT_THINKING_BUDGET });
+    expect(reasoningFor("google/gemini-2.5-flash", 0)).toEqual({ effort: "none" });
+    expect(reasoningFor("anthropic/claude-haiku-4.5")).toBeUndefined();
+    expect(reasoningFor("openai/gpt-4o-mini")).toBeUndefined();
+  });
+
+  it("sends the cap in the request body for Gemini only", async () => {
+    const { openRouterProvider } = await import("../../src/logic/openrouter.js");
+    const bodies: Record<string, unknown>[] = [];
+    const fetchImpl = (async (_url: string, init: RequestInit) => {
+      bodies.push(JSON.parse(init.body as string));
+      return new Response("data: [DONE]\n\n", { status: 200 });
+    }) as unknown as typeof fetch;
+    const p = openRouterProvider({ apiKey: "k", fetchImpl, thinkingBudget: 512 });
+    for await (const _ of p.stream("google/gemini-2.5-flash", [{ role: "user", content: "hi" }], new AbortController().signal)) void _;
+    for await (const _ of p.stream("openai/gpt-4o-mini", [{ role: "user", content: "hi" }], new AbortController().signal)) void _;
+    expect(bodies[0]).toMatchObject({ reasoning: { max_tokens: 512 } });
+    expect(bodies[1]).not.toHaveProperty("reasoning");
+  });
+});

@@ -9,6 +9,21 @@ export interface OpenRouterOptions {
   appUrl?: string;
   fetchImpl?: typeof fetch;
   maxTokens?: number;
+  /** Cap on hidden "thinking" tokens for models that think by default (Gemini 2.5). 0 turns thinking off. */
+  thinkingBudget?: number;
+}
+
+/** Default thinking cap: enough for a short reasoning step, and it can never eat the whole answer budget. */
+export const DEFAULT_THINKING_BUDGET = 1024;
+
+/**
+ * Gemini 2.5 thinks by default and bills those tokens as output, and they count against max_tokens,
+ * so an unbounded budget makes answers slower, costlier and sometimes cut off. Other models used
+ * here do not think unless asked, so they get no reasoning field.
+ */
+export function reasoningFor(model: string, budget: number = DEFAULT_THINKING_BUDGET): Record<string, unknown> | undefined {
+  if (!/^google\/gemini-2\.5/.test(model)) return undefined;
+  return budget <= 0 ? { effort: "none" } : { max_tokens: budget };
 }
 
 export function openRouterProvider(opts: OpenRouterOptions): ChatProvider {
@@ -30,6 +45,7 @@ export function openRouterProvider(opts: OpenRouterOptions): ChatProvider {
           stream: true,
           usage: { include: true },
           max_tokens: opts.maxTokens ?? 4096,
+          ...(reasoningFor(model, opts.thinkingBudget) ? { reasoning: reasoningFor(model, opts.thinkingBudget) } : {}),
         }),
         signal,
       });
