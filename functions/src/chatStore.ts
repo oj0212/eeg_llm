@@ -69,11 +69,13 @@ export const firestoreChatStore: ChatStore = {
       history,
       turnsOnQuestion: (usageQ.get("turns") as number | undefined) ?? 0,
       tokensToday: (usageDay.get("tokens") as number | undefined) ?? 0,
-      arm: await armFor(uid, req.courseId, req.asgId),
+      arm: enrollment.exists
+        ? await armFor(uid, req.courseId, req.asgId, req.model, (enrollment.get("section") as string | null) ?? null)
+        : { armId: null, expId: null, instructions: null },
     } satisfies ChatContext;
   },
 
-  async createSession(uid, req, armId, now) {
+  async createSession(uid, req, arm, now) {
     const ref = db.collection("chatSessions").doc();
     const batch = db.batch();
     batch.set(ref, {
@@ -86,7 +88,7 @@ export const firestoreChatStore: ChatStore = {
       lastTurnAt: now,
       turnCount: 0,
     });
-    batch.set(db.doc(paths.chatSessionPrivate(ref.id)), { uid, armId, startedAt: now });
+    batch.set(db.doc(paths.chatSessionPrivate(ref.id)), { uid, armId: arm.armId, expId: arm.expId, courseId: req.courseId, asgId: req.asgId, startedAt: now });
     await batch.commit();
     return ref.id;
   },
