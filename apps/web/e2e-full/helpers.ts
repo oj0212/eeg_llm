@@ -62,3 +62,6 @@ export async function shot(page: Page, name: string) {
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${dir}/${name}.jpg`, type: "jpeg", quality: 82 });
 }
+
+/** Monaco follows the platform the browser reports: Safari reports macOS, where shortcuts use Cmd. */
+export const mod = (page: Page) => (page.context().browser()?.browserType().name() === "webkit" ? "Meta" : "Control");

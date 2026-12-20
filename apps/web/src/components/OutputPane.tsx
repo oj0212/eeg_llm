@@ -43,7 +43,7 @@ export function OutputPane({ state, stdin, onStdin, onRun, onClear, canRun, runn
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-[1fr_12rem]">
         <pre aria-label="Program output" aria-live="polite" className="terminal min-h-0 overflow-auto p-3 font-mono text-xs leading-relaxed">
-          {state.chunks.length === 0 && state.status === "idle" && <span className="opacity-50">Output appears here.</span>}
+          {state.chunks.length === 0 && state.status === "idle" && <span className="placeholder">Output appears here.</span>}
           {state.chunks.map((c, i) => (
             <span key={i} className={c.stream === "stderr" ? "stderr" : undefined}>{c.text}</span>
           ))}

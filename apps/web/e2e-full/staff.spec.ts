@@ -55,6 +55,7 @@ test("a published material notifies students and opens for them", async () => {
   const frame = ravi!.locator("iframe");
   await expect(frame).toBeVisible();
   const src = (await frame.getAttribute("src"))!;
+  expect(src, "the viewer should load the file from Storage").toMatch(/^https?:\/\/[^/]+\/v0\/b\//);
   const res = await ravi!.request.get(src.split("#")[0]!);
   expect(res.status()).toBe(200);
   expect((await res.body()).subarray(0, 5).toString()).toBe("%PDF-");

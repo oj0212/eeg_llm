@@ -203,6 +203,9 @@ input[type="range"] {
 .terminal .note {
   color: var(--term-note);
 }
+.terminal .placeholder {
+  color: #8d97a3;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,

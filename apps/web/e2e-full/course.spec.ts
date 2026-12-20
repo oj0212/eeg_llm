@@ -4,7 +4,7 @@
  * grades, finds the chat, sets up an experiment and releases grades; the student sees them.
  */
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { PROF, shot } from "./helpers";
+import { PROF, mod, shot } from "./helpers";
 
 const STUDENT = { email: "f20230001@pilani.bits-pilani.ac.in", name: "Asha Student" };
 const ASG = "/courses/ca/assignments/a1";
@@ -30,7 +30,7 @@ async function signedIn(browser: Browser, who: { email: string; name: string }) 
 
 async function setCode(page: Page, line: string) {
   await page.locator(".monaco-editor .view-lines").click();
-  await page.keyboard.press("Control+A");
+  await page.keyboard.press(`${mod(page)}+A`);
   await page.keyboard.press("Delete");
   await page.keyboard.type(line);
 }
