@@ -98,7 +98,7 @@ export function Workspace({ view, current, setCurrent, answers, editable, onAnsw
   );
 
   return (
-    <div className="h-[calc(100dvh-8.5rem)] min-h-[32rem] overflow-hidden rounded-xl border border-slate-200 bg-surface shadow-sm">
+    <div className="h-[calc(100dvh-5rem)] min-h-[32rem] overflow-hidden rounded-xl border border-slate-200 bg-surface shadow-sm">
       <PanelGroup direction="horizontal" autoSaveId="workspace-main">
         <Panel defaultSize={14} minSize={8} collapsible collapsedSize={0}>
           <nav aria-label="Questions" className="flex h-full flex-col gap-0.5 overflow-y-auto bg-slate-50 p-2">
