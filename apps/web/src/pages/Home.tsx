@@ -4,6 +4,7 @@ import { ErrorBanner, PageTitle } from "../components/Layout";
 import { IconBook } from "../components/Icons";
 import { friendlyError } from "../lib/errors";
 import { useCourses } from "../lib/useCourses";
+import { Skeleton } from "../components/Skeleton";
 
 function greeting(now = new Date()) {
   const h = now.getHours();
@@ -19,7 +20,7 @@ export function Home() {
       <PageTitle title={`${greeting()}, ${first}`} subtitle="Pick a course to see its assignments and materials." />
       <ErrorBanner message={error ? friendlyError(error) : null} />
       {courses === null ? (
-        <p className="text-sm text-slate-500">Loading…</p>
+        <Skeleton lines={2} title={false} />
       ) : courses.length === 0 ? (
         <p className="text-sm text-slate-600">You are not on any course roster yet. If you expected a course here, ask your instructor to add you.</p>
       ) : (

@@ -4,6 +4,7 @@ import { httpsCallable } from "firebase/functions";
 import { functions } from "../firebase";
 import { ErrorBanner } from "../components/Layout";
 import { friendlyError } from "../lib/errors";
+import { Skeleton } from "../components/Skeleton";
 
 const getMaterialUrl = httpsCallable<
   { courseId: string; materialId: string },
@@ -34,7 +35,7 @@ export function MaterialViewer() {
       {state && (
         <iframe title={state.title} src={`${state.url}#toolbar=${state.downloadable ? 1 : 0}`} className="min-h-[70vh] w-full flex-1 rounded-xl border border-slate-200 bg-surface" />
       )}
-      {!state && !error && <p className="text-sm text-slate-500">Loading…</p>}
+      {!state && !error && <Skeleton lines={1} title={false} />}
     </div>
   );
 }

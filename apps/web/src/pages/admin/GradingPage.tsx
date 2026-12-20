@@ -6,6 +6,7 @@ import { Markdown } from "../../components/Markdown";
 import { api, type GradingData, type GradingRow } from "../../lib/api";
 import { friendlyError } from "../../lib/errors";
 import { gradeState, gradebookCsv, nextUngraded, parseScore, studentLabel } from "../../lib/grading";
+import { Skeleton } from "../../components/Skeleton";
 
 const STATE_STYLE = {
   ungraded: "bg-slate-100 text-slate-600",
@@ -64,7 +65,7 @@ export function GradingPage() {
     URL.revokeObjectURL(a.href);
   }
 
-  if (!data) return error ? <ErrorBanner message={error} /> : <p className="text-sm text-slate-500">Loading…</p>;
+  if (!data) return error ? <ErrorBanner message={error} /> : <Skeleton lines={3} />;
   const q = data.questions[qIndex];
   const row = data.rows[rowIndex];
   const ungradedCount = q ? data.rows.filter((r) => ["ungraded", "regrade"].includes(gradeState(r, q.id))).length : 0;
@@ -85,7 +86,7 @@ export function GradingPage() {
             (data.assignment.gradesReleasedAt ? (
               <button type="button" onClick={() => void release(false)} className="rounded-md border border-brick-600 px-3 py-1.5 text-sm text-brick-600">Withdraw grades</button>
             ) : (
-              <button type="button" onClick={() => void release(true)} className="rounded-md bg-teal-600 px-3 py-1.5 text-sm font-semibold text-white">Release grades</button>
+              <button type="button" onClick={() => void release(true)} className="rounded-md bg-ink hover:bg-ink/85 px-3 py-1.5 text-sm font-semibold text-canvas">Release grades</button>
             ))}
         </div>
       </div>
@@ -214,7 +215,7 @@ function GradeCard({ data, row, qIndex, blind, onSaved }: { data: GradingData; r
       {existing?.auto && <p className="text-xs text-slate-500">Auto-graded from the answer key. Saving replaces it with your grade.</p>}
       {error && <p role="alert" className="text-sm text-brick-600">{error}</p>}
       <div className="flex justify-end">
-        <button type="button" disabled={busy} onClick={() => void save()} className="rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Save and next</button>
+        <button type="button" disabled={busy} onClick={() => void save()} className="rounded-md bg-ink hover:bg-ink/85 px-4 py-2 text-sm font-semibold text-canvas disabled:opacity-50">Save and next</button>
       </div>
     </section>
   );

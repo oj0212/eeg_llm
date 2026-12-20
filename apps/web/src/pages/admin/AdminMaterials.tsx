@@ -122,7 +122,7 @@ export function AdminMaterials() {
           </div>
         </fieldset>
         <div className="sm:col-span-2">
-          <button disabled={busy} className="rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+          <button disabled={busy} className="rounded-md bg-ink hover:bg-ink/85 px-4 py-2 text-sm font-semibold text-canvas disabled:opacity-50">
             {busy ? "Uploading…" : "Upload"}
           </button>
         </div>

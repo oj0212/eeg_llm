@@ -19,3 +19,5 @@ apps/web/e2e-full-dist/
 apps/web/playwright-report-full/
 functions/.env.local
 functions/.secret.local
+apps/web/demo-dist/
+apps/web/playwright-report-demo/

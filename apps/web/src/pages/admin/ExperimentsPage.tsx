@@ -84,7 +84,7 @@ export function ExperimentsPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between">
         <PageTitle title="Experiments" subtitle="Randomized, hidden changes to how a model behaves. Students always see the model's normal name." />
-        {!editing && <button type="button" onClick={() => setEditing({ config: blank() })} className="rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white">New experiment</button>}
+        {!editing && <button type="button" onClick={() => setEditing({ config: blank() })} className="rounded-md bg-ink hover:bg-ink/85 px-4 py-2 text-sm font-semibold text-canvas">New experiment</button>}
       </div>
       <ErrorBanner message={error} />
       {editing && (
@@ -105,7 +105,7 @@ export function ExperimentsPage() {
               <>
                 <button type="button" disabled={busy} onClick={() => setEditing({ expId: r.id, config: r.config })} className="text-sm text-teal-600 hover:underline">Edit</button>
                 <button type="button" disabled={busy} onClick={() => void act(() => api.allocateExperiment({ courseId, expId: r.id }))} className="rounded-md border border-slate-300 px-3 py-1 text-sm">{r.allocatedAt ? "Re-allocate" : "Allocate students"}</button>
-                <button type="button" disabled={busy || !r.allocatedAt} onClick={() => void act(() => api.activateExperiment({ courseId, expId: r.id }), "Activate? Allocation is then fixed and chats start using the arms.")} className="rounded-md bg-teal-600 px-3 py-1 text-sm font-semibold text-white disabled:opacity-40">Activate</button>
+                <button type="button" disabled={busy || !r.allocatedAt} onClick={() => void act(() => api.activateExperiment({ courseId, expId: r.id }), "Activate? Allocation is then fixed and chats start using the arms.")} className="rounded-md bg-ink hover:bg-ink/85 px-3 py-1 text-sm font-semibold text-canvas disabled:opacity-40">Activate</button>
               </>
             )}
             {r.status === "active" && (
@@ -215,7 +215,7 @@ function ExperimentEditor({ initial, assignments, busy, onSave, onCancel }: { in
       {error && <p role="alert" className="text-brick-600">{error}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onCancel} className="rounded-md border border-slate-300 px-4 py-2">Cancel</button>
-        <button type="button" disabled={busy} onClick={save} className="rounded-md bg-teal-600 px-4 py-2 font-semibold text-white disabled:opacity-50">Save draft</button>
+        <button type="button" disabled={busy} onClick={save} className="rounded-md bg-ink hover:bg-ink/85 px-4 py-2 font-semibold text-canvas disabled:opacity-50">Save draft</button>
       </div>
     </section>
   );

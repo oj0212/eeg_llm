@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { reportClientError } from "../lib/clientErrors";
@@ -6,8 +6,9 @@ import { useAuth } from "../auth/AuthProvider";
 import { useCourses } from "../lib/useCourses";
 import { NotificationBell } from "./NotificationBell";
 import { ConsentGate } from "./ConsentGate";
-import { ThemeSwitcher } from "./ThemeSwitcher";
-import { IconBook, IconHome, IconList, IconLogout, IconMenu, IconShield, IconSidebar, IconUsers, IconX, Mark } from "./Icons";
+import { AccountMenu } from "./AccountMenu";
+import { CommandPalette, isMac, useCommandHotkey } from "./CommandPalette";
+import { IconBook, IconHome, IconList, IconMenu, IconSearch, IconShield, IconSidebar, IconUsers, IconX, Mark } from "./Icons";
 
 const COLLAPSE_KEY = "cndl-sidebar-collapsed";
 
@@ -28,6 +29,9 @@ export function Layout() {
   const { courses } = useCourses(session);
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [drawer, setDrawer] = useState(false);
+  const [palette, setPalette] = useState(false);
+  const openPalette = useCallback(() => setPalette(true), []);
+  useCommandHotkey(openPalette);
 
   useEffect(() => setDrawer(false), [location.pathname]);
   useEffect(() => {
@@ -43,12 +47,6 @@ export function Layout() {
   const wide = isWorkspace(location.pathname);
   const item = ({ isActive }: { isActive: boolean }) =>
     `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm ${isActive ? "bg-surface font-medium text-ink shadow-sm" : "text-slate-600 hover:bg-slate-200/60 hover:text-ink"}`;
-  const initials = session.name
-    .split(/\s+/)
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
 
   return (
     <div className="min-h-screen lg:flex">
@@ -80,6 +78,18 @@ export function Layout() {
           </button>
         </div>
 
+        <div className="px-3 pt-2">
+          <button
+            type="button"
+            onClick={openPalette}
+            className="flex w-full items-center gap-2.5 rounded-lg border border-slate-200 bg-surface px-2.5 py-2 text-sm text-slate-500 shadow-sm hover:border-slate-300 hover:text-ink"
+          >
+            <IconSearch width={16} height={16} />
+            <span className="flex-1 text-left">Search</span>
+            <kbd className="rounded border border-slate-200 px-1.5 font-sans text-[11px] text-slate-500">{isMac() ? "⌘K" : "Ctrl K"}</kbd>
+          </button>
+        </div>
+
         <nav aria-label="Main" className="flex-1 space-y-6 overflow-y-auto px-3 py-3">
           <div className="space-y-0.5">
             <NavLink to="/" end className={item}><IconHome />My courses</NavLink>
@@ -100,25 +110,14 @@ export function Layout() {
           )}
         </nav>
 
-        <div className="space-y-3 border-t border-slate-200 p-3">
+        <div className="space-y-1 border-t border-slate-200 p-3">
           <NotificationBell uid={session.user.uid} />
-          <ThemeSwitcher />
-          <div className="flex items-center gap-2.5 px-1">
-            <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-teal-50 text-xs font-semibold text-teal-600">{initials}</span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{session.name}</p>
-              <p className="truncate text-xs text-slate-500">{session.role === "admin" ? "Admin" : session.role === "ta" ? "Teaching assistant" : "Student"}</p>
-            </div>
-            <button
-              type="button"
-              aria-label="Sign out"
-              title="Sign out"
-              onClick={() => void signOutUser()}
-              className="rounded-lg p-2 text-slate-500 hover:bg-slate-200/60 hover:text-ink"
-            >
-              <IconLogout />
-            </button>
-          </div>
+          <AccountMenu
+            name={session.name}
+            email={session.user.email}
+            roleLabel={session.role === "admin" ? "Admin" : session.role === "ta" ? "Teaching assistant" : "Student"}
+            onSignOut={() => void signOutUser()}
+          />
         </div>
       </aside>
 
@@ -133,6 +132,7 @@ export function Layout() {
             <IconSidebar />
           </button>
         )}
+        <CommandPalette open={palette} onClose={() => setPalette(false)} courses={courses ?? []} staff={staff} can={can} onSignOut={() => void signOutUser()} />
         <main className={wide ? `px-4 py-4 ${collapsed ? "lg:pl-16" : ""}` : "mx-auto max-w-5xl px-5 py-8 lg:px-10 lg:py-10"}>
           <ConsentGate>
             <ErrorBoundary resetKey={location.pathname} onError={(e, info) => reportClientError(e, info.componentStack ?? undefined)}>

@@ -4,7 +4,7 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { PROF, dump, shot, signIn } from "./helpers";
+import { PROF, dump, mod, shot, signIn } from "./helpers";
 
 const STUDENT = { email: "f20230001@pilani.bits-pilani.ac.in", name: "Asha Student" };
 
@@ -26,8 +26,11 @@ test.afterEach(async ({}, info) => {
 });
 
 async function setTheme(page: Page, theme: "Light" | "Dark") {
-  await page.getByRole("radiogroup", { name: "Theme" }).getByRole("radio", { name: theme }).click();
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await page.getByRole("menu", { name: "Account" }).getByRole("radio", { name: theme }).click();
   await expect(page.locator("html")).toHaveClass(theme === "Dark" ? /\bdark\b/ : /^(?!.*\bdark\b)/);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu", { name: "Account" })).toBeHidden();
 }
 
 async function axe(page: Page, label: string) {
@@ -45,7 +48,9 @@ test("the chosen theme applies everywhere, including the editor, and survives a 
   await shot(student, "dark-01-workspace");
   await student.reload();
   await expect(student.locator("html")).toHaveClass(/\bdark\b/);
+  await student.getByRole("button", { name: "Account menu" }).click();
   await expect(student.getByRole("radio", { name: "Dark" })).toHaveAttribute("aria-checked", "true");
+  await student.keyboard.press("Escape");
   await setTheme(student, "Light");
   await expect(student.locator(".monaco-editor")).not.toHaveClass(/vs-dark/);
 });
@@ -78,6 +83,24 @@ for (const theme of ["Light", "Dark"] as const) {
     }
   });
 }
+
+test("Ctrl/Cmd+K finds any page and goes there", async () => {
+  await prof.goto("/admin");
+  await expect(prof.getByRole("heading", { name: "Computer Architecture" })).toBeVisible();
+  await prof.keyboard.press(`${mod(prof)}+K`);
+  const dialog = prof.getByRole("dialog", { name: "Search and commands" });
+  await expect(dialog).toBeVisible();
+  await prof.keyboard.type("chats");
+  await expect(dialog.getByRole("option").first()).toContainText("Chats");
+  await prof.keyboard.press("Enter");
+  await expect(prof).toHaveURL(/\/admin\/courses\/ca\/chats$/);
+  await expect(dialog).toBeHidden();
+  // The sidebar button opens the same search.
+  await prof.getByRole("button", { name: /^Search/ }).click();
+  await prof.keyboard.type("my courses");
+  await prof.keyboard.press("Enter");
+  await expect(prof).toHaveURL(/\/$/);
+});
 
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: false });

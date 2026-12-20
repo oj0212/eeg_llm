@@ -119,7 +119,7 @@ export function Workspace({ view, current, setCurrent, answers, editable, onAnsw
                 {answeredCount} of {view.questions.length} answered · {view.submissions} submission{view.submissions === 1 ? "" : "s"}
                 {view.assignment.maxSubmissions !== null && ` of ${view.assignment.maxSubmissions}`}
               </p>
-              <button type="button" disabled={submitDisabled} onClick={onSubmitClick} className="w-full rounded-lg bg-teal-600 px-3 py-2.5 text-sm font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-40">
+              <button type="button" disabled={submitDisabled} onClick={onSubmitClick} className="w-full rounded-lg bg-ink px-3 py-2.5 text-sm font-semibold text-canvas shadow-sm hover:bg-ink/85 disabled:opacity-40">
                 {view.submissions > 0 ? "Resubmit" : "Submit"}
               </button>
               <button

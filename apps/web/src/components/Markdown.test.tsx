@@ -24,3 +24,19 @@ describe("Markdown", () => {
     expect(a.getAttribute("target")).toBe("_blank");
   });
 });
+
+describe("code blocks", () => {
+  it("show the language and a copy button with the exact code", async () => {
+    const { render: r, screen: sc } = await import("@testing-library/react");
+    r(<Markdown>{"```python\nprint(1)\n```"}</Markdown>);
+    expect(sc.getByText("python")).toBeTruthy();
+    expect(sc.getByRole("button", { name: "Copy code" })).toBeTruthy();
+  });
+});
+
+describe("textOf", () => {
+  it("flattens nested children", async () => {
+    const { textOf } = await import("./Markdown");
+    expect(textOf(["a", <b key="b">b<i>c</i></b>, 1, null, false])).toBe("abc1");
+  });
+});

@@ -47,7 +47,7 @@ jobs:
           pnpm --filter @platform/web run build
       - name: Production bundle has no emulator or test hooks
         run: |
-          if grep -rlE --include="*.js" "__e2eSignIn|127\.0\.0\.1:9099" apps/web/dist/assets; then echo "emulator code leaked into the production build"; exit 1; fi
+          if grep -rlE --include="*.js" "__e2eSignIn|127\.0\.0\.1:9099|prof\.gandhi" apps/web/dist/assets; then echo "emulator code leaked into the production build"; exit 1; fi
 
   browser:
     runs-on: ubuntu-latest
@@ -103,3 +103,28 @@ jobs:
             apps/web/playwright-report-full
             apps/web/test-results
             firebase-debug.log
+
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm --filter @platform/web exec playwright install --with-deps chromium
+      - name: pnpm demo works end to end (build, emulators, seed, simulated class, smoke test)
+        timeout-minutes: 20
+        run: pnpm demo:smoke
