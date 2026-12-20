@@ -8,7 +8,7 @@ export function Markdown({ children }: { children: string }) {
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
-          pre: ({ children: c }) => <pre className="overflow-x-auto rounded-md bg-navy-900 p-3 text-xs text-slate-100">{c}</pre>,
+          pre: ({ children: c }) => <pre className="overflow-x-auto rounded-md code-block p-3 font-mono text-xs">{c}</pre>,
           // Block code has a language class or spans lines; only inline code gets the light chip style.
           code: ({ className, children: c }) =>
             className || String(c).includes("\n") ? (

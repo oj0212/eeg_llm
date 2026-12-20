@@ -12,6 +12,8 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
     "@monaco-editor/react": "^4.7.0",
     "firebase": "^11.10.0",
     "monaco-editor": "~0.52.2",
@@ -24,6 +26,7 @@
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@platform/shared": "workspace:*",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",

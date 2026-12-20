@@ -62,10 +62,10 @@ export function QuestionEditor({ initial, order, inheritedFrom, materials, onSav
   }
 
   return (
-    <form onSubmit={save} className="space-y-4 rounded-lg border border-teal-600/40 bg-white p-5">
+    <form onSubmit={save} className="space-y-4 rounded-lg border border-teal-600/40 bg-surface p-5">
       <div className="grid gap-3 sm:grid-cols-[10rem_1fr_6rem]">
         <label className="text-sm">Type
-          <select value={type} onChange={(e) => setType(e.target.value as Question["type"])} disabled={initial !== null} className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2 py-2">
+          <select value={type} onChange={(e) => setType(e.target.value as Question["type"])} disabled={initial !== null} className="mt-1 w-full rounded-md border border-slate-300 bg-surface px-2 py-2">
             <option value="paragraph">Paragraph</option>
             <option value="code">Code</option>
             <option value="mcq">Multiple choice</option>
@@ -120,7 +120,7 @@ export function QuestionEditor({ initial, order, inheritedFrom, materials, onSav
       {type === "code" && (
         <div className="grid gap-3">
           <label className="text-sm">Language of the starter code
-            <select value={language} onChange={(e) => setLanguage(e.target.value as Language)} className="mt-1 block rounded-md border border-slate-300 bg-white px-2 py-2">
+            <select value={language} onChange={(e) => setLanguage(e.target.value as Language)} className="mt-1 block rounded-md border border-slate-300 bg-surface px-2 py-2">
               {LANGUAGES.map((l) => <option key={l} value={l}>{l}</option>)}
             </select>
           </label>

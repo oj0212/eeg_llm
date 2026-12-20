@@ -32,7 +32,7 @@ export function MaterialViewer() {
       </div>
       <ErrorBanner message={error} />
       {state && (
-        <iframe title={state.title} src={`${state.url}#toolbar=${state.downloadable ? 1 : 0}`} className="w-full flex-1 rounded-lg border border-slate-200 bg-white" />
+        <iframe title={state.title} src={`${state.url}#toolbar=${state.downloadable ? 1 : 0}`} className="w-full flex-1 rounded-lg border border-slate-200 bg-surface" />
       )}
       {!state && !error && <p className="text-sm text-slate-500">Loading…</p>}
     </div>

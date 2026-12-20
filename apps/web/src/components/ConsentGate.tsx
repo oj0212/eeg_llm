@@ -27,7 +27,7 @@ export function ConsentGate({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-8">
+    <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-surface p-8">
       <h1 className="text-xl font-semibold text-navy-900">Before you start: how this platform uses your data</h1>
       <div className="mt-4 space-y-3 text-sm leading-relaxed text-slate-700">
         <p>This platform is run by the Cognition &amp; Neural Dynamics Lab for your course. To support teaching and approved research, it records:</p>

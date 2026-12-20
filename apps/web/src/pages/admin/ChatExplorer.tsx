@@ -92,7 +92,7 @@ export function ChatExplorer() {
     <div className="space-y-4">
       <PageTitle title="Chats" subtitle="Every AI conversation, with the student's code history alongside." />
       <ErrorBanner message={error} />
-      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4 text-sm">
+      <div className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-surface p-4 text-sm">
         <label>Assignment
           <select value={asg} onChange={(e) => set("asg", e.target.value)} className="ml-2 rounded-md border border-slate-300 px-2 py-1">
             <option value="">All</option>
@@ -127,7 +127,7 @@ export function ChatExplorer() {
         <ul className="max-h-[70vh] space-y-1 overflow-y-auto">
           {visible.map((s) => (
             <li key={s.id}>
-              <button type="button" onClick={() => setOpen(s)} className={`w-full rounded-md border px-3 py-2 text-left text-sm ${open?.id === s.id ? "border-teal-600 bg-teal-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}>
+              <button type="button" onClick={() => setOpen(s)} className={`w-full rounded-md border px-3 py-2 text-left text-sm ${open?.id === s.id ? "border-teal-600 bg-teal-50" : "border-slate-200 bg-surface hover:bg-slate-50"}`}>
                 <span className="block font-medium text-navy-900">{label(s.uid)}</span>
                 <span className="block text-xs text-slate-500">
                   {titleOf(assignments, s.asgId)} · {MODEL_LABELS[s.modelChosen]} · {s.turnCount} turns · {new Date(s.startedAt).toLocaleString()}
@@ -192,7 +192,7 @@ function SessionView({ courseId, session, label, keyword }: { courseId: string; 
 
   return (
     <div className="grid gap-4 xl:grid-cols-2">
-      <section className="rounded-lg border border-slate-200 bg-white p-4">
+      <section className="rounded-lg border border-slate-200 bg-surface p-4">
         <h2 className="mb-3 text-sm font-semibold text-navy-900">{label} · chat</h2>
         <div className="max-h-[65vh] space-y-3 overflow-y-auto">
           {turns.map((t) => {
@@ -212,7 +212,7 @@ function SessionView({ courseId, session, label, keyword }: { courseId: string; 
           })}
         </div>
       </section>
-      <section className="rounded-lg border border-slate-200 bg-white p-4">
+      <section className="rounded-lg border border-slate-200 bg-surface p-4">
         <h2 className="mb-2 text-sm font-semibold text-navy-900">Code history</h2>
         {events.length === 0 ? (
           <p className="text-sm text-slate-500">No editor activity for this question.</p>
@@ -223,7 +223,7 @@ function SessionView({ courseId, session, label, keyword }: { courseId: string; 
             </p>
             <input aria-label="Replay position" type="range" min={0} max={Math.max(frames.length - 1, 0)} value={frame} onChange={(e) => setFrame(Number(e.target.value))} className="w-full" />
             <p className="mb-2 text-xs text-slate-500">Snapshot {frame + 1} of {frames.length} · {f && new Date(f.ts).toLocaleString()}</p>
-            <pre className="max-h-80 overflow-auto rounded-md bg-navy-900 p-3 text-xs text-slate-100">{f?.code}</pre>
+            <pre className="max-h-80 overflow-auto rounded-md code-block p-3 font-mono text-xs">{f?.code}</pre>
             <ul className="mt-3 space-y-1 text-xs">
               {f?.events.map((e, i) => (
                 <li key={i} className={e.type === "paste" && e.aiMatch?.matched ? "text-brick-600" : "text-slate-600"}>

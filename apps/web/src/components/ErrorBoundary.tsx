@@ -33,7 +33,7 @@ export class ErrorBoundary extends Component<Props, State> {
   override render() {
     if (!this.state.error) return this.props.children;
     return (
-      <div role="alert" className="mx-auto mt-12 max-w-lg rounded-lg border border-brick-600/30 bg-white p-6 text-sm">
+      <div role="alert" className="mx-auto mt-12 max-w-lg rounded-lg border border-brick-600/30 bg-surface p-6 text-sm">
         <h2 className="mb-2 font-semibold text-navy-900">Something went wrong on this page</h2>
         <p className="mb-4 text-slate-600">Your work is saved automatically. Reload to continue; if it happens again, tell your instructor what you were doing.</p>
         <div className="flex gap-2">

@@ -62,7 +62,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @platform/shared build
       - name: Install Chromium
-        run: pnpm --filter @platform/web exec playwright install --with-deps chromium
+        run: pnpm --filter @platform/web exec playwright install --with-deps chromium firefox webkit
       - name: Workspace browser tests (Monaco, Python, paste handling)
         run: pnpm --filter @platform/web run e2e
       - uses: actions/upload-artifact@v4
@@ -73,7 +73,7 @@ jobs:
 
   full-stack:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -91,9 +91,9 @@ jobs:
           key: firebase-emulators-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm install --frozen-lockfile
       - name: Install Chromium
-        run: pnpm --filter @platform/web exec playwright install --with-deps chromium
-      - name: Full-stack browser tests (real app + Auth/Firestore/Functions/Storage emulators + mock model)
-        timeout-minutes: 15
+        run: pnpm --filter @platform/web exec playwright install --with-deps chromium firefox webkit
+      - name: Full-stack browser tests in Chromium, Firefox and WebKit (real app + emulators + mock model)
+        timeout-minutes: 35
         run: pnpm test:e2e-full < /dev/null
       - uses: actions/upload-artifact@v4
         if: failure()

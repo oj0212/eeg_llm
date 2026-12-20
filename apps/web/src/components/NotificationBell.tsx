@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { collection, doc, limit, onSnapshot, orderBy, query, updateDoc } from "firebase/firestore";
 import { db } from "../firebase";
+import { IconBell } from "./Icons";
 
 interface Item {
   id: string;
@@ -40,17 +41,19 @@ export function NotificationBell({ uid }: { uid: string }) {
         type="button"
         aria-label={`Notifications, ${unread.length} unread`}
         onClick={() => setOpen((o) => !o)}
-        className="relative rounded-md px-3 py-1.5 text-sm text-white/90 hover:bg-white/10"
+        aria-expanded={open}
+        className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-slate-600 hover:bg-slate-200/60 hover:text-ink"
       >
+        <IconBell />
         Notifications
         {unread.length > 0 && (
-          <span className="ml-2 rounded-full bg-brick-600 px-1.5 py-0.5 text-xs font-semibold text-white">{unread.length}</span>
+          <span className="ml-auto rounded-full bg-teal-600 px-2 py-0.5 text-xs font-semibold text-white">{unread.length}</span>
         )}
       </button>
       {open && (
-        <div className="absolute right-0 z-20 mt-2 w-80 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
+        <div className="absolute bottom-full left-0 z-50 mb-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 bg-surface shadow-xl">
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2">
-            <span className="text-sm font-semibold text-navy-900">Notifications</span>
+            <span className="text-sm font-semibold">Notifications</span>
             {unread.length > 0 && (
               <button type="button" className="text-xs text-teal-600 hover:underline" onClick={() => unread.forEach((i) => markRead(i.id))}>
                 Mark all read
@@ -62,7 +65,7 @@ export function NotificationBell({ uid }: { uid: string }) {
           ) : (
             <ul className="max-h-96 overflow-y-auto">
               {items.map((i) => (
-                <li key={i.id} className={i.read ? "bg-white" : "bg-teal-50"}>
+                <li key={i.id} className={i.read ? "" : "bg-teal-50"}>
                   <Link to={i.link} onClick={() => { void markRead(i.id); setOpen(false); }} className="block px-4 py-3 hover:bg-slate-50">
                     <p className="text-sm font-medium text-navy-900">{i.title}</p>
                     <p className="truncate text-sm text-slate-600">{i.body}</p>

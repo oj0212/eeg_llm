@@ -53,7 +53,7 @@ export function ExportsPage() {
     <div className="max-w-3xl space-y-4">
       <PageTitle title="Exports" subtitle="Research data as CSV or JSONL. Pseudonymized by default; every export is recorded in the audit log." />
       <ErrorBanner message={error} />
-      <form onSubmit={run} className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 text-sm">
+      <form onSubmit={run} className="space-y-4 rounded-lg border border-slate-200 bg-surface p-5 text-sm">
         <label className="block">Assignment
           <select value={asgId} onChange={(e) => setAsgId(e.target.value)} className="mt-1 block rounded-md border border-slate-300 px-2 py-1.5">
             <option value="">Whole course</option>
@@ -87,7 +87,7 @@ export function ExportsPage() {
         <button disabled={busy || effectiveKinds.length === 0} className="rounded-md bg-teal-600 px-4 py-2 font-semibold text-white disabled:opacity-50">{busy ? "Exporting…" : "Export"}</button>
       </form>
       {files.length > 0 && (
-        <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+        <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-surface">
           {files.map((f) => (
             <li key={f.kind} className="flex items-center justify-between px-5 py-3 text-sm">
               <span>{KINDS.find((k) => k.kind === f.kind)?.label} · {f.rows} rows</span>

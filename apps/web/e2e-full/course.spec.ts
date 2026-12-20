@@ -66,7 +66,7 @@ test("student consents, codes, runs, asks the AI and submits", async () => {
   await shot(student, "01-student-consent");
   await student.getByRole("button", { name: "I agree" }).click();
   await shot(student, "02-student-home");
-  await student.getByRole("link", { name: /Computer Architecture/ }).click();
+  await student.getByRole("main").getByRole("link", { name: /Computer Architecture/ }).click();
   await expect(student.getByRole("link", { name: /Lab 1: Pipelines/ })).toBeVisible();
   await shot(student, "03-student-course");
   await student.getByRole("link", { name: /Lab 1: Pipelines/ }).click();

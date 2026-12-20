@@ -2,7 +2,7 @@
 import { createRequire } from "node:module";
 
 const require = createRequire(new URL("../../functions/package.json", import.meta.url));
-const { initializeApp } = require("firebase-admin/app");
+const { getApps, initializeApp } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 
 export const PROF = { email: "prof@pilani.bits-pilani.ac.in", name: "Prof. Test" };
@@ -11,7 +11,7 @@ export const COURSE = { id: "ca", title: "Computer Architecture" };
 
 export async function seed() {
   if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error("Refusing to seed: FIRESTORE_EMULATOR_HOST is not set.");
-  initializeApp({ projectId: "demo-platform" });
+  if (getApps().length === 0) initializeApp({ projectId: "demo-platform" });
   const db = getFirestore();
   const t = Date.now();
   const H = 3600_000;

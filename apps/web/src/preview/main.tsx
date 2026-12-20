@@ -6,6 +6,8 @@ import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
 import { Question, type Assignment } from "@platform/shared";
 import "../styles.css";
+import { applyTheme } from "../lib/theme";
+applyTheme(new URLSearchParams(location.search).get("theme") === "dark" ? "dark" : "light");
 import { codeOf } from "../components/AnswerEditor";
 import { Workspace } from "../components/Workspace";
 import { emptyOutput, type OutputState } from "../components/OutputPane";
@@ -19,6 +21,9 @@ import { api, type AssignmentView, type GradingData, type StudentQuestionView } 
 import { AuthContext } from "../auth/AuthProvider";
 import { GradingPage } from "../pages/admin/GradingPage";
 import { MemoryRouter, Route, Routes } from "react-router";
+import { Layout } from "../components/Layout";
+import { CONSENT_VERSION } from "@platform/shared";
+import type { User } from "firebase/auth";
 import { inherited } from "../lib/permissionsEditor";
 
 const q: StudentQuestionView = {
@@ -59,7 +64,7 @@ function Student() {
     setOutput((o) => ({ ...o, status: res.timedOut ? "timeout" : res.ok ? "done" : "error", durationMs: res.durationMs }));
   };
   return (
-    <div className="mx-auto max-w-[1500px] p-4">
+    <div className={screen === "shell" ? "" : "mx-auto max-w-[1500px] p-4"}>
       <p data-testid="pastes" className="hidden">{pastes.join("|")}</p>
       <Workspace
         view={view} current={current} setCurrent={setCurrent} answers={answers} editable
@@ -89,7 +94,7 @@ function Builder() {
   ];
   return (
     <div className="mx-auto max-w-4xl space-y-6 p-6">
-      <div className="rounded-lg border border-slate-200 bg-white p-5">
+      <div className="rounded-lg border border-slate-200 bg-surface p-5">
         <PermissionsEditor value={perms} inheritedFrom={inherited([])} onChange={setPerms} materials={[]} levelName="Assignment" />
       </div>
       <StudentPreview assignment={asg} questions={questions} courseDefaults={{}} labNetworks={["10.20.0.0/16"]} />
@@ -132,5 +137,24 @@ function Grading() {
   );
 }
 
+/** The real app shell (sidebar, theme switcher) around the student workspace. */
+function Shell() {
+  const auth = {
+    session: { user: { uid: "u" } as User, role: "student" as const, powers: [], name: "Asha Rao", courseIds: [], consent: { version: CONSENT_VERSION, accepted: true } },
+    loading: false, error: null, signIn: async () => undefined, signOutUser: async () => undefined, can: () => false,
+  };
+  return (
+    <AuthContext.Provider value={auth}>
+      <MemoryRouter initialEntries={["/courses/ca/assignments/a1"]}>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route path="/courses/:courseId/assignments/:asgId" element={<Student />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </AuthContext.Provider>
+  );
+}
+
 const screen = new URLSearchParams(location.search).get("screen");
-createRoot(document.getElementById("root")!).render(screen === "builder" ? <Builder /> : screen === "grading" ? <Grading /> : <Student />);
+createRoot(document.getElementById("root")!).render(screen === "builder" ? <Builder /> : screen === "grading" ? <Grading /> : screen === "shell" ? <Shell /> : <Student />);

@@ -63,9 +63,9 @@ export function StudentsPage() {
           <ul className="max-h-[70vh] space-y-1 overflow-y-auto">
             {shown.map((s) => (
               <li key={s.uid}>
-                <button type="button" onClick={() => setSelected(s)} className={`w-full rounded-md px-3 py-2 text-left text-sm ${selected?.uid === s.uid ? "bg-navy-900 text-white" : "bg-white hover:bg-slate-100"}`}>
+                <button type="button" onClick={() => setSelected(s)} className={`w-full rounded-md px-3 py-2 text-left text-sm ${selected?.uid === s.uid ? "bg-teal-50 font-medium text-ink ring-1 ring-inset ring-teal-600/40" : "bg-surface hover:bg-slate-100"}`}>
                   <span className="block font-medium">{s.name}</span>
-                  <span className={`block text-xs ${selected?.uid === s.uid ? "text-white/70" : "text-slate-500"}`}>{s.email}{s.section ? ` · ${s.section}` : ""}</span>
+                  <span className={`block text-xs ${selected?.uid === s.uid ? "text-slate-600" : "text-slate-500"}`}>{s.email}{s.section ? ` · ${s.section}` : ""}</span>
                 </button>
               </li>
             ))}
@@ -119,11 +119,11 @@ function StudentDetail({ courseId, student, onChanged }: { courseId: string; stu
   }, [courseId, student.uid, can]);
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-5">
+    <section className="rounded-lg border border-slate-200 bg-surface p-5">
       <h2 className="font-semibold text-navy-900">{student.name}</h2>
       <p className="mb-4 text-sm text-slate-500">{student.email}{student.section ? ` · section ${student.section}` : ""}</p>
       <table className="w-full text-left text-sm">
-        <thead className="text-xs uppercase text-slate-500">
+        <thead className="text-xs font-medium text-slate-500">
           <tr><th className="py-2">Assignment</th><th>Submitted</th><th>Graded</th><th>AI turns</th><th>Deadline</th></tr>
         </thead>
         <tbody className="divide-y divide-slate-100">

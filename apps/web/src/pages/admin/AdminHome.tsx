@@ -52,7 +52,7 @@ export function AdminHome() {
           {warnings.map((w) => <p key={w}>{w}</p>)}
         </div>
       )}
-      <ul className="mb-10 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+      <ul className="mb-10 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-surface">
         {(courses ?? []).map((c) => (
           <li key={c.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
             <div className="mr-auto">
@@ -86,7 +86,7 @@ export function AdminHome() {
       </ul>
 
       {session?.role === "admin" && (
-        <form onSubmit={submit} className="max-w-xl space-y-3 rounded-lg border border-slate-200 bg-white p-5">
+        <form onSubmit={submit} className="max-w-xl space-y-3 rounded-lg border border-slate-200 bg-surface p-5">
           <h2 className="font-semibold text-navy-900">Create or update a course</h2>
           <ErrorBanner message={formError} />
           {message && <p className="rounded-md bg-teal-50 px-3 py-2 text-sm text-teal-600">{message}</p>}

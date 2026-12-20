@@ -92,7 +92,7 @@ export function AdminMaterials() {
     <>
       <PageTitle title="Materials" subtitle={`Course ${courseId}. Publishing notifies every enrolled student.`} />
       <ErrorBanner message={error} />
-      <form onSubmit={upload} className="mb-10 grid gap-3 rounded-lg border border-slate-200 bg-white p-5 sm:grid-cols-2">
+      <form onSubmit={upload} className="mb-10 grid gap-3 rounded-lg border border-slate-200 bg-surface p-5 sm:grid-cols-2">
         <label className="text-sm sm:col-span-2">Title
           <input required maxLength={200} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" />
         </label>
@@ -130,8 +130,8 @@ export function AdminMaterials() {
 
       {groupMaterials(items).map((g) => (
         <section key={g.kind} className="mb-8">
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-teal-600">{g.label}</h2>
-          <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+          <h2 className="mb-3 text-base font-semibold">{g.label}</h2>
+          <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-surface">
             {g.items.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
                 <span className="mr-auto text-sm font-medium text-navy-900">

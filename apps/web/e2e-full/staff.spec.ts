@@ -35,7 +35,7 @@ test("a student can sign in only after the roster import adds them", async ({ br
 
   ravi = await signIn(browser, RAVI, errors);
   await ravi.getByRole("button", { name: "I agree" }).click();
-  await expect(ravi.getByRole("link", { name: /Computer Architecture/ })).toBeVisible();
+  await expect(ravi.getByRole("main").getByRole("link", { name: /Computer Architecture/ })).toBeVisible();
 });
 
 test("a published material notifies students and opens for them", async () => {

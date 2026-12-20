@@ -38,7 +38,7 @@ export function AdminAssignments() {
         <Link to={`/admin/courses/${courseId}/assignments/new`} className="rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white">New assignment</Link>
       </div>
       <ErrorBanner message={error} />
-      <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+      <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-surface">
         {rows.map((r) => (
           <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
             <Link to={`/admin/courses/${courseId}/assignments/${r.id}`} className="mr-auto text-sm font-medium text-navy-900 hover:underline">{r.title}</Link>

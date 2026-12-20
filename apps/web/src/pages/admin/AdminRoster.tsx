@@ -43,7 +43,7 @@ export function AdminRoster() {
         subtitle={`Course ${courseId}. Only people on the roster can sign in. Columns: email, name, bitsId, section, role (student, ta, admin).`}
       />
       <ErrorBanner message={error} />
-      <form onSubmit={submit} className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
+      <form onSubmit={submit} className="space-y-3 rounded-lg border border-slate-200 bg-surface p-5">
         <label className="block text-sm">Upload CSV
           <input type="file" accept=".csv,text/csv" className="mt-1 block text-sm" onChange={async (e) => setText((await e.target.files?.[0]?.text()) ?? "")} />
         </label>

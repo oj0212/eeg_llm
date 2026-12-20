@@ -97,7 +97,7 @@ export function ExperimentsPage() {
         />
       )}
       {rows.map((r) => (
-        <section key={r.id} className="rounded-lg border border-slate-200 bg-white p-5">
+        <section key={r.id} className="rounded-lg border border-slate-200 bg-surface p-5">
           <div className="mb-3 flex flex-wrap items-center gap-3">
             <h2 className="mr-auto font-semibold text-navy-900">{r.config.name}</h2>
             <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${r.status === "active" ? "bg-teal-50 text-teal-600" : r.status === "stopped" ? "bg-slate-100 text-slate-500" : "bg-navy-50 text-navy-700"}`}>{r.status}</span>
@@ -118,7 +118,7 @@ export function ExperimentsPage() {
           </p>
           {r.counts && (
             <table className="mt-3 text-sm">
-              <thead className="text-xs uppercase text-slate-500">
+              <thead className="text-xs font-medium text-slate-500">
                 <tr><th className="pr-6 text-left">Stratum</th>{r.config.arms.map((a) => <th key={a.id} className="pr-6 text-right">{a.label}</th>)}</tr>
               </thead>
               <tbody>
@@ -155,7 +155,7 @@ function ExperimentEditor({ initial, assignments, busy, onSave, onCancel }: { in
   }
 
   return (
-    <section className="space-y-4 rounded-lg border border-teal-600/40 bg-white p-5 text-sm">
+    <section className="space-y-4 rounded-lg border border-teal-600/40 bg-surface p-5 text-sm">
       <div className="grid gap-3 sm:grid-cols-2">
         <label>Name<input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" /></label>
         <label>Seed (makes the allocation reproducible)<input value={c.seed} onChange={(e) => setC({ ...c, seed: e.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono" /></label>

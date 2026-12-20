@@ -1,4 +1,4 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 
 /**
  * Full-stack browser tests: the real app (emulator build) against the Auth, Firestore,
@@ -17,8 +17,20 @@ export default defineConfig({
     viewport: { width: 1500, height: 900 },
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
-    launchOptions: process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ["--no-sandbox"] } : {},
   },
+  // infra/e2e/run.mjs runs one project at a time on freshly seeded data, since the specs change it.
+  projects: [
+    {
+      name: "chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1500, height: 900 },
+        launchOptions: process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ["--no-sandbox"] } : {},
+      },
+    },
+    { name: "firefox", use: { ...devices["Desktop Firefox"], viewport: { width: 1500, height: 900 } } },
+    { name: "webkit", use: { ...devices["Desktop Safari"], viewport: { width: 1500, height: 900 } } },
+  ],
   webServer: {
     command: "vite preview --outDir e2e-full-dist --host 127.0.0.1 --port 4182 --strictPort",
     port: 4182,

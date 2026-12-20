@@ -46,21 +46,21 @@ export function CoursePage() {
   const groups = groupMaterials(materials ?? []);
   return (
     <>
-      <PageTitle title={title} subtitle="Course materials" />
+      <PageTitle title={title} subtitle="Assignments and course materials" />
       <ErrorBanner message={error} />
       {materials === null && !error && <p className="text-sm text-slate-500">Loading…</p>}
       {materials?.length === 0 && assignments.length === 0 && <p className="text-sm text-slate-600">Nothing has been published yet.</p>}
       {assignments.length > 0 && (
         <section className="mb-8">
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-teal-600">Assignments</h2>
-          <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+          <h2 className="mb-3 text-base font-semibold">Assignments</h2>
+          <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-surface">
             {assignments.map((a) => {
               const closed = Date.now() > a.hardCloseAt;
               return (
                 <li key={a.id}>
-                  <Link to={`/courses/${courseId}/assignments/${a.id}`} className="flex items-center justify-between px-5 py-3 hover:bg-slate-50">
-                    <span className="text-sm font-medium text-navy-900">{a.title}</span>
-                    <span className={`text-xs ${closed ? "text-slate-400" : "text-slate-600"}`}>
+                  <Link to={`/courses/${courseId}/assignments/${a.id}`} className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-slate-50">
+                    <span className="text-sm font-medium">{a.title}</span>
+                    <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs ${closed ? "bg-slate-100 text-slate-500" : "bg-teal-50 text-teal-600"}`}>
                       {closed ? "Closed" : `Due ${formatDue(a.dueAt)}`}
                     </span>
                   </Link>
@@ -73,12 +73,12 @@ export function CoursePage() {
       <div className="space-y-8">
         {groups.map((g) => (
           <section key={g.kind}>
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-teal-600">{g.label}</h2>
-            <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+            <h2 className="mb-3 text-base font-semibold">{g.label}</h2>
+            <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-surface">
               {g.items.map((m) => (
                 <li key={m.id}>
-                  <Link to={`/courses/${courseId}/materials/${m.id}`} className="flex items-center justify-between px-5 py-3 hover:bg-slate-50">
-                    <span className="text-sm font-medium text-navy-900">{m.title}</span>
+                  <Link to={`/courses/${courseId}/materials/${m.id}`} className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-slate-50">
+                    <span className="text-sm font-medium">{m.title}</span>
                     {m.week !== undefined && <span className="text-xs text-slate-500">Week {m.week}</span>}
                   </Link>
                 </li>

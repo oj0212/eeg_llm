@@ -44,13 +44,13 @@ export function AccessCodePage() {
       {error && <p role="alert" className="mb-4 text-sm text-brick-600">{error}</p>}
       {state && (
         <div className="grid gap-6 md:grid-cols-2">
-          <div className="rounded-xl border border-slate-200 bg-white p-8">
-            <p className="text-sm font-semibold uppercase tracking-wide text-teal-600">Rotating code</p>
+          <div className="rounded-xl border border-slate-200 bg-surface p-8">
+            <p className="text-sm font-medium text-slate-500">Rotating code</p>
             <p className="mt-4 font-mono text-6xl font-semibold tracking-[0.2em] text-navy-900" aria-live="polite">{state.rotatingCode}</p>
             <p className="mt-4 text-sm text-slate-500">Changes in {Math.max(state.secondsLeft, 0)}s</p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white p-8">
-            <p className="text-sm font-semibold uppercase tracking-wide text-teal-600">Fixed lab code</p>
+          <div className="rounded-xl border border-slate-200 bg-surface p-8">
+            <p className="text-sm font-medium text-slate-500">Fixed lab code</p>
             <p className="mt-4 font-mono text-6xl font-semibold tracking-[0.2em] text-navy-900">{state.labCode}</p>
             <button type="button" onClick={() => void regenerate()} className="mt-4 text-sm text-brick-600 hover:underline">Make a new code</button>
           </div>

@@ -57,7 +57,10 @@ test("stops an infinite loop after 10 seconds and recovers", async ({ page }) =>
   await expect(output(page)).toHaveText("4\n");
 });
 
-test("labels pastes internal or external and blocks external pastes when told to", async ({ page }) => {
+test("labels pastes internal or external and blocks external pastes when told to", async ({ page, browserName }) => {
+  // Only Chromium lets a test read and write the system clipboard; the paste rules themselves are
+  // unit-tested (lib/clipboard), and the handler is the same DOM event in every engine.
+  test.skip(browserName !== "chromium", "system clipboard access is Chromium-only in Playwright");
   await openCodeQuestion(page, "deny");
   // Copying the AI's code inside the page makes it internal.
   await page.locator("pre code").first().selectText();
