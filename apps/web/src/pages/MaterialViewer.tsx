@@ -24,7 +24,7 @@ export function MaterialViewer() {
   return (
     <div className="flex h-[calc(100vh-8rem)] flex-col">
       <div className="mb-3 flex items-center gap-4">
-        <Link to={`/courses/${courseId}`} className="text-sm text-teal-600 hover:underline">Back to materials</Link>
+        <Link to={`/courses/${courseId}`} className="text-sm text-slate-500 hover:text-ink">Back to materials</Link>
         <h1 className="truncate text-lg font-semibold text-navy-900">{state?.title}</h1>
         {state?.downloadable && (
           <a href={state.url} className="ml-auto rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100">Download</a>
@@ -32,7 +32,7 @@ export function MaterialViewer() {
       </div>
       <ErrorBanner message={error} />
       {state && (
-        <iframe title={state.title} src={`${state.url}#toolbar=${state.downloadable ? 1 : 0}`} className="w-full flex-1 rounded-lg border border-slate-200 bg-surface" />
+        <iframe title={state.title} src={`${state.url}#toolbar=${state.downloadable ? 1 : 0}`} className="min-h-[70vh] w-full flex-1 rounded-xl border border-slate-200 bg-surface" />
       )}
       {!state && !error && <p className="text-sm text-slate-500">Loading…</p>}
     </div>

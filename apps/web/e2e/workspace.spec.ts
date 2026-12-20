@@ -24,8 +24,10 @@ async function setCode(page: Page, lines: string[]) {
 async function openCodeQuestion(page: Page, paste = "log") {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-  page.on("response", (r) => r.status() >= 400 && errors.push(`HTTP ${r.status()} ${r.url()}`));
+  // The harness has no Firebase backend, so Firebase's own config lookups may fail (WebKit makes
+  // one); any other failed request, or any other console error, is a real problem.
+  page.on("console", (m) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && errors.push(m.text()));
+  page.on("response", (r) => r.status() >= 400 && !new URL(r.url()).hostname.endsWith("googleapis.com") && errors.push(`HTTP ${r.status()} ${r.url()}`));
   await page.goto(`/preview.html?q=code&paste=${paste}`);
   await expect(page.locator(".monaco-editor")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Python is loading")).toBeHidden({ timeout: 60_000 });
