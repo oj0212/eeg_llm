@@ -4,9 +4,13 @@
 // Never run against production: it refuses project ids that contain "prod".
 import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { initializeApp, applicationDefault } from "firebase-admin/app";
-import { getAuth } from "firebase-admin/auth";
-import { getFirestore } from "firebase-admin/firestore";
+import { createRequire } from "node:module";
+
+// firebase-admin lives in the functions package; resolve it from there.
+const require = createRequire(new URL("../../functions/package.json", import.meta.url));
+const { initializeApp, applicationDefault } = require("firebase-admin/app");
+const { getAuth } = require("firebase-admin/auth");
+const { getFirestore } = require("firebase-admin/firestore");
 import { loadTestAssignment, loadTestQuestion } from "./fixtures.mjs";
 
 const { values } = parseArgs({

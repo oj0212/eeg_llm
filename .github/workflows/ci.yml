@@ -41,6 +41,9 @@ jobs:
         run: |
           pnpm --filter @platform/functions run build
           pnpm --filter @platform/web run build
+      - name: Production bundle has no emulator or test hooks
+        run: |
+          if grep -rlE "__e2eSignIn|127\.0\.0\.1:9099" apps/web/dist/assets; then echo "emulator code leaked into the production build"; exit 1; fi
 
   browser:
     runs-on: ubuntu-latest
@@ -63,3 +66,31 @@ jobs:
         with:
           name: playwright-report
           path: apps/web/test-results
+
+  full-stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm --filter @platform/web exec playwright install --with-deps chromium
+      - name: Full-stack browser tests (real app + Auth/Firestore/Functions/Storage emulators + mock model)
+        run: pnpm test:e2e-full
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-full
+          path: |
+            apps/web/playwright-report-full
+            apps/web/test-results
+            firebase-debug.log

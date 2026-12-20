@@ -16,7 +16,8 @@
     "test:functions": "firebase emulators:exec --only auth,firestore,storage --project demo-platform \"pnpm --filter @platform/functions run test:emulator\"",
     "emulators": "firebase emulators:start --project demo-platform --import ./infra/emulator-seed --export-on-exit ./infra/emulator-seed",
     "dev": "pnpm --filter @platform/web run dev",
-    "seed:admin": "pnpm --filter @platform/functions exec node scripts/seed-admin.mjs"
+    "seed:admin": "pnpm --filter @platform/functions exec node scripts/seed-admin.mjs",
+    "test:e2e-full": "node infra/e2e/prepare.mjs && firebase emulators:exec --only auth,firestore,functions,storage --project demo-platform \"node infra/e2e/run.mjs\""
   },
   "devDependencies": {
     "firebase-tools": "14",
