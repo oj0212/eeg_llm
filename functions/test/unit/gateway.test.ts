@@ -32,21 +32,21 @@ function context(over: Partial<ChatContext> = {}): ChatContext {
     history: [],
     turnsOnQuestion: 0,
     tokensToday: 0,
-    arm: { armId: null, instructions: null },
+    arm: { armId: null, expId: null, instructions: null },
     ...over,
   };
 }
 
 class FakeStore implements ChatStore {
   turns: { sessionId: string; turn: ChatTurn }[] = [];
-  sessions: { uid: string; armId: string | null }[] = [];
+  sessions: { uid: string; armId: string | null; expId: string | null }[] = [];
   usage: { uid: string; day: string; tokens: number }[] = [];
   constructor(private ctx: ChatContext | null) {}
   async load() {
     return this.ctx;
   }
-  async createSession(uid: string, _req: ChatRequest, armId: string | null) {
-    this.sessions.push({ uid, armId });
+  async createSession(uid: string, _req: ChatRequest, arm: { armId: string | null; expId: string | null }) {
+    this.sessions.push({ uid, ...arm });
     return `s${this.sessions.length}`;
   }
   async writeTurn(sessionId: string, turn: ChatTurn) {
@@ -193,10 +193,10 @@ describe("handleChat: happy path", () => {
   });
 
   it("passes the experiment arm to the session and the prompt", async () => {
-    const store = new FakeStore(context({ arm: { armId: "socratic", instructions: "Ask guiding questions; never give the final answer." } }));
+    const store = new FakeStore(context({ arm: { armId: "socratic", expId: "e1", instructions: "Ask guiding questions; never give the final answer." } }));
     const prov = provider(okEvents);
     await handleChat(deps(store, prov).d, "u1", request());
-    expect(store.sessions[0]!.armId).toBe("socratic");
+    expect(store.sessions[0]).toMatchObject({ armId: "socratic", expId: "e1" });
     expect(prov.calls[0]!.messages[0]!.content).toContain("never give the final answer");
   });
 

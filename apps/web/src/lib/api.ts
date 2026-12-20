@@ -110,6 +110,22 @@ export interface GradingData {
   showNames: boolean;
 }
 
+export interface ExperimentArm {
+  id: string;
+  label: string;
+  instructions: string;
+}
+
+export interface ExperimentConfig {
+  name: string;
+  arms: ExperimentArm[];
+  targetModels: ModelKey[];
+  assignments: string[];
+  stratifyBy: "section" | "none";
+  crossover: Record<string, number>;
+  seed: string;
+}
+
 export type ExportKind = "chats" | "submissions" | "grades" | "editorEvents" | "materialViews" | "identityMap";
 
 const call = <I, O, S = unknown>(name: string) => httpsCallable<I, O, S>(functions, name);
@@ -153,6 +169,10 @@ export const api = {
     { courseId: string; asgId?: string; kinds: ExportKind[]; pseudonymize: boolean; format: "csv" | "jsonl" },
     { files: { kind: ExportKind; rows: number; url: string }[] }
   >("exportData"),
+  upsertExperiment: call<{ courseId: string; expId?: string; config: ExperimentConfig }, { expId: string }>("upsertExperiment"),
+  allocateExperiment: call<{ courseId: string; expId: string }, { participants: number; counts: Record<string, number[]> }>("allocateExperiment"),
+  activateExperiment: call<{ courseId: string; expId: string }, { ok: true }>("activateExperiment"),
+  stopExperiment: call<{ courseId: string; expId: string }, { ok: true }>("stopExperiment"),
   getAccessCode: call<{ courseId: string; asgId: string; regenerateLabCode?: boolean }, { labCode: string; rotatingCode: string; secondsLeft: number }>(
     "getAccessCode",
   ),

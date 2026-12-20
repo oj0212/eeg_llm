@@ -4,6 +4,7 @@
  * Phase 2: assignments, access codes, LLM chat gateway, drafts and submission, consent.
  * Phase 3: run gating and editor activity logging.
  * Phase 4: grading, grade release, extensions, research exports.
+ * Phase 7: experiments (randomized masked model behaviour).
  */
 export { beforecreated, beforesignedin } from "./auth.js";
 export { importRoster } from "./roster.js";
@@ -25,3 +26,4 @@ export { setConsent } from "./consent.js";
 export { logEditorEvents, startRun } from "./workspace.js";
 export { getGradingData, gradeAnswer, releaseGrades, setExtension } from "./grading.js";
 export { exportData } from "./exportData.js";
+export { activateExperiment, allocateExperiment, stopExperiment, upsertExperiment } from "./experiments.js";

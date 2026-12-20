@@ -56,6 +56,9 @@ export function AdminHome() {
             {can("view_identities") && (
               <Link to={`/admin/courses/${c.id}/students`} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">Students</Link>
             )}
+            {can("manage_experiments") && (
+              <Link to={`/admin/courses/${c.id}/experiments`} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">Experiments</Link>
+            )}
             {can("export") && (
               <Link to={`/admin/courses/${c.id}/exports`} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">Exports</Link>
             )}

@@ -53,12 +53,12 @@ export interface ChatContext {
   history: HistoryTurn[];
   turnsOnQuestion: number;
   tokensToday: number;
-  arm: { armId: string | null; instructions: string | null };
+  arm: { armId: string | null; expId: string | null; instructions: string | null };
 }
 
 export interface ChatStore {
   load(uid: string, req: ChatRequest, day: string): Promise<ChatContext | null>;
-  createSession(uid: string, req: ChatRequest, armId: string | null, now: number): Promise<string>;
+  createSession(uid: string, req: ChatRequest, arm: { armId: string | null; expId: string | null }, now: number): Promise<string>;
   writeTurn(sessionId: string, turn: ChatTurn): Promise<string>;
   recordUsage(uid: string, req: ChatRequest, day: string, tokens: number, now: number): Promise<void>;
 }
@@ -129,7 +129,7 @@ export async function handleChat(deps: GatewayDeps, uid: string, req: ChatReques
     return { ok: false, reasons: verdict.reasons, sessionId: null };
   }
 
-  const sessionId = req.sessionId ?? (await deps.store.createSession(uid, req, ctx.arm.armId, startedAt));
+  const sessionId = req.sessionId ?? (await deps.store.createSession(uid, req, { armId: ctx.arm.armId, expId: ctx.arm.expId }, startedAt));
   if (req.sessionId === undefined) await deps.emit({ type: "session", sessionId });
 
   const baseTurn = {

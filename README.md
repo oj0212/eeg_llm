@@ -12,7 +12,9 @@ The full build plan is the "AI-Integrated Course Platform: Complete Build Plan" 
 | 1 Foundation | **Built:** repo, CI, permission engine, security rules, sign-in gate, roster, TA powers, courses, materials, notifications, web app shell |
 | 2 Core loop | **Built:** assignment builder with permissions editor and preview-as-student, lab access codes, LLM gateway (OpenRouter) with full logging and streaming chat, drafts, submission and auto-submit, consent notice |
 | 3 Workspace | **Built:** resizable workspace, Monaco editor (self-hosted), Python runner (Pyodide in a worker, 10 s timeout), stdin, run limits, paste detection and blocking, editor activity logging with server-side AI-paste matching |
-| 4 to 7 | Not started |
+| 4 Review | **Built:** grading queue and gradebook, grade release, chat explorer with code replay, students and extensions, research exports, audit log |
+| 7 Experiments | **Built:** randomized masked model behaviour with stratified seeded allocation, crossover, late joiners, kill switch |
+| 5 Hardening | In progress |
 
 ## Repository layout
 
@@ -53,6 +55,18 @@ tests/rules/       Security-rules tests (run on the Firebase emulator)
 - **Paste rule.** `editorExternalPaste: deny` blocks pastes from outside the platform in code and paragraph answers; copying from the question or the AI chat still works.
 - **Materials pane.** Shows only the materials the question allows; `getMaterialUrl` enforces the question's permissions when opened from an assignment.
 
+## What Phase 4 adds
+
+- **Grading.** Grade question by question with blind grading, regrade flags when a student resubmits, MCQ auto-scores from the hidden key, feedback, a gradebook with CSV download, and release/withdraw with notifications. Grades live in `grades/` and students can read their own only after release.
+- **Review.** Chat explorer (filters, pagination, keyword highlight) beside a code replay of the same question: snapshots on a slider, runs, pastes flagged when they match an AI answer, external and blocked pastes, tab switches.
+- **Students and extensions.** Per-student view of submissions, grades and AI use; grant or remove extensions (auto-submit re-runs for the new hard close).
+- **Exports.** Chats, submission versions, grades, editor activity, material opens, and an identity map; pseudonymized with a salted HMAC by default (`PSEUDONYM_SALT` secret), CSV (formula-safe) or JSONL, 24-hour links, audited.
+- **Audit log** for admins.
+
+## What Phase 7 adds
+
+- **Experiments.** Arms with hidden instructions appended to the system prompt for chosen models and assignments. Students are balanced across arms within each section using a seed (reproducible), with optional crossover offsets per assignment; late joiners go to the least-filled arm of their section. Only one active experiment may cover a given assignment and model. Arms are recorded in `chatSessionsPrivate` (never visible to students) and exported with chats. "Stop" is an instant kill switch.
+
 ## Running tests
 
 ```bash
@@ -85,7 +99,7 @@ pnpm dev                                           # terminal 2
 5. The student email domain is the `ALLOWED_EMAIL_DOMAINS` parameter (default `pilani.bits-pilani.ac.in`); the deploy prompts for it or reads `functions/.env.<project>`.
 6. Deploy: `firebase deploy --project staging`.
 7. In the Auth console, register the blocking functions `beforecreated` and `beforesignedin` (Settings > Blocking functions).
-8. Set the OpenRouter key: `firebase functions:secrets:set OPENROUTER_API_KEY --project staging`.
+8. Set the secrets: `firebase functions:secrets:set OPENROUTER_API_KEY --project staging` and `firebase functions:secrets:set PSEUDONYM_SALT --project staging` (any long random string; keep it, or pseudonyms change).
 9. Bootstrap the first admins: `GOOGLE_CLOUD_PROJECT=<id> pnpm seed:admin prof@... "Prof. Name" you@... "Your Name"`.
 10. Sign in, create the course, import the roster, upload materials.
 
