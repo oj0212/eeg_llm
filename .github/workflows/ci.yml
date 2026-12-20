@@ -94,7 +94,12 @@ jobs:
         run: pnpm --filter @platform/web exec playwright install --with-deps chromium
       - name: Full-stack browser tests (real app + Auth/Firestore/Functions/Storage emulators + mock model)
         timeout-minutes: 15
-        run: pnpm test:e2e-full < /dev/null
+        run: |
+          mkdir -p /tmp/shots
+          E2E_SHOTS=/tmp/shots pnpm test:e2e-full < /dev/null
+      - name: Print screenshots
+        if: always()
+        run: for f in /tmp/shots/*.jpg; do echo "===SHOT $(basename $f)"; base64 -w0 "$f"; echo; echo "===END"; done
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
