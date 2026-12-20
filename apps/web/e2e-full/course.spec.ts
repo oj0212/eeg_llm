@@ -14,11 +14,13 @@ test.describe.configure({ mode: "serial" });
 let student: Page;
 let prof: Page;
 const pageErrors: string[] = [];
+const consoleLines: string[] = [];
 
 async function signedIn(browser: Browser, who: { email: string; name: string }) {
   const context = await browser.newContext();
   const page = await context.newPage();
   page.on("pageerror", (e) => pageErrors.push(`${who.email}: ${String(e)}`));
+  page.on("console", (m) => consoleLines.push(`${who.email} [${m.type()}] ${m.text()}`));
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
   await page.evaluate(([email, name]) => (window as unknown as { __e2eSignIn: (e: string, n: string) => Promise<unknown> }).__e2eSignIn(email!, name!), [who.email, who.name]);
@@ -36,6 +38,16 @@ async function setCode(page: Page, line: string) {
 test.beforeAll(async ({ browser }) => {
   student = await signedIn(browser, STUDENT);
   prof = await signedIn(browser, PROF);
+});
+
+// CI cannot always fetch artifacts, so on failure print what each user was looking at.
+test.afterEach(async ({}, info) => {
+  if (info.status === info.expectedStatus) return;
+  for (const [who, page] of [["student", student], ["prof", prof]] as const) {
+    if (!page) continue;
+    console.log(`\n===== ${who} at ${page.url()} =====\n${(await page.locator("body").innerText().catch(() => "(no body)")).slice(0, 3000)}`);
+  }
+  console.log(`\n===== console =====\n${consoleLines.slice(-40).join("\n")}`);
 });
 
 test("a student off the roster cannot sign in", async ({ browser }) => {
