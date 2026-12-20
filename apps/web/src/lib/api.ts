@@ -75,6 +75,43 @@ export interface ChatInput {
 
 export type EditableQuestion = Question & { id: string; correctOption: number | null };
 
+export interface GradeEntry {
+  score: number;
+  max: number;
+  feedback: string;
+  auto: boolean;
+  gradedBy: string | null;
+  gradedAt: number;
+  version?: number;
+}
+
+export interface GradingRow {
+  uid: string;
+  name: string | null;
+  email: string | null;
+  section: string | null;
+  version: number;
+  submittedAt: number;
+  late: boolean;
+  latePenaltyPct: number;
+  auto: boolean;
+  answers: Record<string, { text?: string; code?: string; language?: Language; choice?: number }>;
+  grades: Record<string, GradeEntry>;
+  released: boolean;
+  totals: { raw: number; max: number; gradedQuestions: number; totalQuestions: number; latePenaltyPct: number; final: number; complete: boolean };
+}
+
+export interface GradingData {
+  assignment: { title: string; window: { dueAt: number }; gradesReleasedAt: number | null };
+  questions: { id: string; type: Question["type"]; title: string; prompt: string; points: number; options: string[] | null }[];
+  answerKey: Record<string, number>;
+  rows: GradingRow[];
+  notSubmitted: number;
+  showNames: boolean;
+}
+
+export type ExportKind = "chats" | "submissions" | "grades" | "editorEvents" | "materialViews" | "identityMap";
+
 const call = <I, O, S = unknown>(name: string) => httpsCallable<I, O, S>(functions, name);
 
 export const api = {
@@ -105,6 +142,17 @@ export const api = {
     { allowed: boolean; messages: string[]; runsLeft: number | null }
   >("startRun"),
   logEditorEvents: call<{ courseId: string; asgId: string; qId: string; events: EditorEvent[] }, { stored: number }>("logEditorEvents"),
+  getGradingData: call<{ courseId: string; asgId: string }, GradingData>("getGradingData"),
+  gradeAnswer: call<{ courseId: string; asgId: string; uid: string; qId: string; score: number; feedback: string }, { ok: true }>("gradeAnswer"),
+  releaseGrades: call<{ courseId: string; asgId: string; released: boolean }, { count: number }>("releaseGrades"),
+  setExtension: call<
+    { courseId: string; asgId: string; uid: string; extension: { dueAt: number; hardCloseAt?: number; reason?: string } | null },
+    { ok: true }
+  >("setExtension"),
+  exportData: call<
+    { courseId: string; asgId?: string; kinds: ExportKind[]; pseudonymize: boolean; format: "csv" | "jsonl" },
+    { files: { kind: ExportKind; rows: number; url: string }[] }
+  >("exportData"),
   getAccessCode: call<{ courseId: string; asgId: string; regenerateLabCode?: boolean }, { labCode: string; rotatingCode: string; secondsLeft: number }>(
     "getAccessCode",
   ),

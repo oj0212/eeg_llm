@@ -50,6 +50,15 @@ export function AdminHome() {
             {can("edit_assignments") && (
               <Link to={`/admin/courses/${c.id}/assignments`} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">Assignments</Link>
             )}
+            {can("view_chats") && (
+              <Link to={`/admin/courses/${c.id}/chats`} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">Chats</Link>
+            )}
+            {can("view_identities") && (
+              <Link to={`/admin/courses/${c.id}/students`} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">Students</Link>
+            )}
+            {can("export") && (
+              <Link to={`/admin/courses/${c.id}/exports`} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">Exports</Link>
+            )}
             {can("publish_materials") && (
               <Link to={`/admin/courses/${c.id}/materials`} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">Materials</Link>
             )}

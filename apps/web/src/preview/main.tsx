@@ -15,7 +15,10 @@ import { withAnswer, type Answers } from "../lib/drafts";
 import { ChatPanel } from "../components/ChatPanel";
 import { PermissionsEditor } from "../components/PermissionsEditor";
 import { StudentPreview } from "../components/StudentPreview";
-import type { AssignmentView, StudentQuestionView } from "../lib/api";
+import { api, type AssignmentView, type GradingData, type StudentQuestionView } from "../lib/api";
+import { AuthContext } from "../auth/AuthProvider";
+import { GradingPage } from "../pages/admin/GradingPage";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { inherited } from "../lib/permissionsEditor";
 
 const q: StudentQuestionView = {
@@ -94,5 +97,40 @@ function Builder() {
   );
 }
 
+function Grading() {
+  const now = Date.now();
+  const mk = (uid: string, name: string, para: string, grades: GradingData["rows"][number]["grades"], extra: Partial<GradingData["rows"][number]> = {}) => ({
+    uid, name, email: `${uid}@pilani.bits-pilani.ac.in`, section: "P1", version: 1, submittedAt: now - 3600_000, late: false, latePenaltyPct: 0, auto: false,
+    answers: { m1: { choice: 1 }, p1: { text: para } }, grades, released: false,
+    totals: { raw: Object.values(grades).reduce((a, g) => a + g.score, 0), max: 7, gradedQuestions: Object.keys(grades).length, totalQuestions: 2, latePenaltyPct: 0, final: Object.values(grades).reduce((a, g) => a + g.score, 0), complete: Object.keys(grades).length === 2 },
+    ...extra,
+  });
+  const auto = { score: 2, max: 2, feedback: "", auto: true, gradedBy: null, gradedAt: now, version: 1 };
+  const sample: GradingData = {
+    assignment: { title: "Lab 3: Pipelining", window: { dueAt: now }, gradesReleasedAt: null },
+    questions: [
+      { id: "m1", type: "mcq", title: "Hazard type", prompt: "Which hazard does `lw` then `add` cause?", points: 2, options: ["Structural", "Load-use data hazard", "Control"] },
+      { id: "p1", type: "paragraph", title: "Forwarding", prompt: "Explain how **forwarding** and **stalling** resolve it.", points: 5, options: null },
+    ],
+    answerKey: { m1: 1 }, notSubmitted: 3, showNames: true,
+    rows: [
+      mk("u1aaaa", "Asha Rao", "The add needs $t0 in EX but lw produces it at the end of MEM, so one stall cycle is needed, then MEM/WB forwards it.", { m1: auto }),
+      mk("u2bbbb", "Rohan Mehta", "Forwarding fixes it without stalls.", { m1: { ...auto, score: 0 }, p1: { score: 2, max: 5, feedback: "Forwarding alone is not enough here.", auto: false, gradedBy: "t", gradedAt: now, version: 1 } }, { late: true, latePenaltyPct: 10 }),
+      mk("u3cccc", "Kavya Iyer", "A stall then forwarding.", { m1: auto, p1: { score: 4, max: 5, feedback: "", auto: false, gradedBy: "t", gradedAt: now, version: 1 } }, { version: 2 }),
+    ],
+  };
+  api.getGradingData = (async () => ({ data: sample })) as unknown as typeof api.getGradingData;
+  const auth = { session: null, loading: false, error: null, signIn: async () => undefined, signOutUser: async () => undefined, can: () => true };
+  return (
+    <AuthContext.Provider value={auth}>
+      <MemoryRouter initialEntries={["/admin/courses/ca/assignments/a1/grading"]}>
+        <div className="mx-auto max-w-6xl p-6">
+          <Routes><Route path="/admin/courses/:courseId/assignments/:asgId/grading" element={<GradingPage />} /></Routes>
+        </div>
+      </MemoryRouter>
+    </AuthContext.Provider>
+  );
+}
+
 const screen = new URLSearchParams(location.search).get("screen");
-createRoot(document.getElementById("root")!).render(screen === "builder" ? <Builder /> : <Student />);
+createRoot(document.getElementById("root")!).render(screen === "builder" ? <Builder /> : screen === "grading" ? <Grading /> : <Student />);

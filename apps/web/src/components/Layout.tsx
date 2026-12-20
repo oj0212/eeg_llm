@@ -18,6 +18,7 @@ export function Layout() {
             <NavLink to="/" end className={link}>My courses</NavLink>
             {staff && <NavLink to="/admin" className={link}>Admin</NavLink>}
             {can("manage_powers") && <NavLink to="/admin/staff" className={link}>Staff</NavLink>}
+            {can("manage_admins") && <NavLink to="/admin/audit" className={link}>Audit log</NavLink>}
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <NotificationBell uid={session.user.uid} />

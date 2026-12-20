@@ -8,6 +8,7 @@ import { ErrorBanner } from "../components/Layout";
 import { ChatPanel } from "../components/ChatPanel";
 import { MaterialsPane } from "../components/MaterialsPane";
 import { Workspace } from "../components/Workspace";
+import { ReleasedGrades } from "../components/ReleasedGrades";
 import { emptyOutput, type OutputState } from "../components/OutputPane";
 import { codeOf, languageOf } from "../components/AnswerEditor";
 import { api, type AssignmentView, type StudentQuestionView } from "../lib/api";
@@ -215,6 +216,7 @@ export function AssignmentPage() {
       {!a.canAttempt && a.denyReasons.length > 0 && <p className="mb-3 rounded-md bg-slate-100 px-4 py-2 text-sm text-slate-700">{DENY_MESSAGES[a.denyReasons[0]!]}</p>}
       <ErrorBanner message={error} />
       {receipt && <p className="mb-3 rounded-md bg-teal-50 px-4 py-2 text-sm text-teal-600">{receipt}</p>}
+      {isStudent && view.submissions > 0 && <ReleasedGrades courseId={courseId} asgId={asgId} uid={uid} view={view} />}
       {toast && (
         <p role="status" className="mb-3 rounded-md bg-amber-50 px-4 py-2 text-sm text-amber-800">
           {toast}
