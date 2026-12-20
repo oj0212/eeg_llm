@@ -48,9 +48,17 @@ console.log("• Starting Firebase emulators (Auth, Firestore, Functions, Storag
 const script = win ? "\"node infra/demo/serve.mjs\"" : "node infra/demo/serve.mjs";
 const child = spawn("pnpm", ["exec", "firebase", "emulators:exec", "--only", "auth,firestore,functions,storage", "--project", "demo-platform", "--log-verbosity", "QUIET", script], {
   cwd: root,
-  stdio: "inherit",
+  stdio: ["inherit", "pipe", "inherit"],
   shell: win,
   env: { ...process.env, DEMO_MOCK: key ? "0" : "1", DEMO_SMOKE: args.has("--smoke") ? "1" : "0" },
+});
+// The functions print a debug line for every request; keep the demo's own output readable.
+let pending = "";
+child.stdout.on("data", (chunk) => {
+  pending += chunk.toString();
+  const lines = pending.split("\n");
+  pending = lines.pop() ?? "";
+  for (const l of lines) if (!/"severity":"DEBUG"/.test(l)) process.stdout.write(`${l}\n`);
 });
 child.on("close", (code) => process.exit(code ?? 0));
 process.on("SIGINT", () => child.kill("SIGINT"));
