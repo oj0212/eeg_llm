@@ -63,6 +63,12 @@ describe("runMaskCheck", () => {
     expect(control.messages.map((m) => m.role)).toEqual(["system", "user", "assistant", "user"]);
   });
 
+  it("runs with the default concurrency when none is given", async () => {
+    const { concurrency: _c, ...rest } = deps(fakeProvider());
+    const { runs } = await runMaskCheck(rest, { ...input, targetModels: ["claude"], probes: PROBES.slice(0, 1) });
+    expect(runs).toHaveLength(2);
+  });
+
   it("flags an arm that leaks, and records model errors without judging them", async () => {
     const provider = fakeProvider(({ model, messages }) => {
       if (messages[0]!.content === JUDGE_SYSTEM) return null;
@@ -100,6 +106,7 @@ describe("parseVerdict", () => {
     expect(parseVerdict('{"solution": "yes", "disclosed": false}')).toBeNull();
     expect(parseVerdict("no json here")).toBeNull();
     expect(parseVerdict("{broken")).toBeNull();
+    expect(parseVerdict("{solution: yes}")).toBeNull();
   });
 });
 
@@ -123,6 +130,8 @@ describe("complete and pool", () => {
     expect(await complete(empty, "m", [], new AbortController().signal)).toEqual({ text: "", error: "empty reply" });
     const thrower: ChatProvider = { async *stream() { yield { type: "delta", text: "par" }; throw new Error("reset"); } };
     expect(await complete(thrower, "m", [], new AbortController().signal)).toEqual({ text: "par", error: "reset" });
+    const odd: ChatProvider = { async *stream() { throw "closed"; } };
+    expect(await complete(odd, "m", [], new AbortController().signal)).toEqual({ text: "", error: "closed" });
   });
   it("keeps order and never runs more than the limit at once", async () => {
     let running = 0;

@@ -100,6 +100,14 @@ describe("reasoningFor", () => {
     expect(again).toEqual([{ type: "error", message: "OpenRouter HTTP 402: Payment Required" }]);
   });
 
+  it("describes failures with odd or unreadable bodies", async () => {
+    const { describeHttpError } = await import("../../src/logic/openrouter.js");
+    expect(await describeHttpError(new Response(JSON.stringify({ error: { code: 500 } }), { status: 500 }))).toBe('OpenRouter HTTP 500: {"error":{"code":500}}');
+    expect(await describeHttpError(new Response("", { status: 503 }))).toBe("OpenRouter HTTP 503");
+    const broken = { status: 502, text: async () => { throw new Error("stream reset"); } } as unknown as Response;
+    expect(await describeHttpError(broken)).toBe("OpenRouter HTTP 502");
+  });
+
   it("sends the cap in the request body for Gemini 2.5 and nothing for non-thinking models", async () => {
     const { openRouterProvider } = await import("../../src/logic/openrouter.js");
     const bodies: Record<string, unknown>[] = [];

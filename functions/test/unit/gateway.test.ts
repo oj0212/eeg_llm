@@ -342,6 +342,19 @@ describe("handleChat: provider failures still produce a complete record", () => 
     expect(store.turns[1]!.turn).toMatchObject({ role: "assistant", text: "partial", streamStatus: "provider_error", providerError: "overloaded" });
   });
 
+  it("records a non-Error thrown by the provider as text", async () => {
+    const store = new FakeStore(context());
+    await handleChat(
+      deps(store, provider(async function* () {
+        yield { type: "delta", text: "x" } as ProviderEvent;
+        throw "socket closed";
+      })).d,
+      "u1",
+      request(),
+    );
+    expect(store.turns[1]!.turn).toMatchObject({ streamStatus: "provider_error", providerError: "socket closed" });
+  });
+
   it("keeps the provider's reason when the request fails outright, for staff to see", async () => {
     const store = new FakeStore(context());
     await handleChat(deps(store, provider([{ type: "error", message: "OpenRouter HTTP 402: Insufficient credits" }])).d, "u1", request());

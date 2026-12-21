@@ -31,12 +31,14 @@ describe("parseCatalogue", () => {
         { id: "meta/llama-5", name: "Llama", pricing: {} },
         { id: "google/gemini-3.8-flash", name: "Google: Gemini 3.8 Flash", pricing: { prompt: "bad" } },
         { name: "no id" },
+        { id: "openai/gpt-6-sol", pricing: { prompt: 0.000003, completion: -1 } },
       ],
     };
     expect(parseCatalogue(body)).toEqual([
       { id: "anthropic/claude-haiku-5.5", name: "Anthropic: Claude Haiku 5.5", inputPerM: 0.1, outputPerM: 0.5 },
       { id: "google/gemini-3.8-flash", name: "Google: Gemini 3.8 Flash", inputPerM: null, outputPerM: null },
       { id: "openai/gpt-6-luna", name: "OpenAI: GPT-6 Luna", inputPerM: 0.1, outputPerM: 0.5 },
+      { id: "openai/gpt-6-sol", name: "openai/gpt-6-sol", inputPerM: 3, outputPerM: null },
     ]);
     expect(parseCatalogue({})).toEqual([]);
     expect(parseCatalogue(null)).toEqual([]);
