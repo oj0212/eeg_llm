@@ -55,7 +55,7 @@ test("the professor checks the AI models and that the Socratic mask holds", asyn
   // Every simulated Lab 1 chat is in an arm, which only staff who manage experiments can see.
   await prof.goto("/admin/courses/ca/chats");
   await prof.getByRole("button", { name: /Aarav Sharma/ }).first().click();
-  await expect(prof.getByText(/^Arm: (control|socratic)$/)).toBeVisible();
+  await expect(prof.getByText(/^Arm: (Normal|Socratic)$/)).toBeVisible();
 
   await prof.goto("/admin/courses/ca/experiments");
   const exp = prof.getByRole("main").locator("section").filter({ hasText: "Socratic pilot (Lab 1)" });

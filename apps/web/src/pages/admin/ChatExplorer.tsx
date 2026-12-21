@@ -186,7 +186,14 @@ function SessionView({ courseId, session, label, keyword, seesArms }: { courseId
     getDocs(query(collection(db, `chatSessions/${session.id}/turns`), orderBy("ts"))).then((s) => setTurns(s.docs.map((d) => ({ ...(d.data() as Omit<TurnRow, "id">), id: d.id }))));
     if (seesArms) {
       getDoc(doc(db, `chatSessionsPrivate/${session.id}`))
-        .then((d) => setArm((d.get("armId") as string | null | undefined) ?? null))
+        .then(async (d) => {
+          const armId = (d.get("armId") as string | null | undefined) ?? null;
+          const expId = (d.get("expId") as string | null | undefined) ?? null;
+          if (!armId || !expId) return setArm(null);
+          const exp = await getDoc(doc(db, `experiments/${expId}`));
+          const arms = (exp.get("config.arms") as { id: string; label: string }[] | undefined) ?? [];
+          setArm(arms.find((a) => a.id === armId)?.label ?? armId);
+        })
         .catch(() => setArm(null));
       getDocs(collection(db, `chatSessionsPrivate/${session.id}/turns`))
         .then((s) => setHidden(new Map(s.docs.map((d) => [d.id, d.data() as HiddenTurn]))))

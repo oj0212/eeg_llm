@@ -121,7 +121,7 @@ export function ExperimentsPage() {
             )}
           </div>
           <p className="text-sm text-slate-600">
-            Models: {r.config.targetModels.map((m) => MODEL_LABELS[m]).join(", ")} · Assignments: {r.config.assignments.length ? r.config.assignments.map((a) => assignments.find((x) => x.id === a)?.title ?? a).join(", ") : "all"} · Stratified by {r.config.stratifyBy} · Seed {r.config.seed}
+            Models: {r.config.targetModels.map((m) => MODEL_LABELS[m]).join(", ")} · Assignments: {r.config.assignments.length ? r.config.assignments.map((a) => assignments.find((x) => x.id === a)?.title ?? a).join(", ") : "all"} · {r.config.stratifyBy === "section" ? "Balanced within each section" : "Balanced across the class"} · Seed {r.config.seed}
             {Object.keys(r.config.crossover).length > 0 && " · Crossover"}
           </p>
           {r.allocatedAt && r.rostered !== undefined && (r.participants ?? 0) < r.rostered && (
