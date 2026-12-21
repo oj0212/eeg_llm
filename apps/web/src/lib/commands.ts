@@ -40,6 +40,7 @@ export function buildCommands({ courses, staff, can }: Input): Command[] {
     }
   }
   if (can("manage_powers")) out.push({ id: "staff", label: "Staff and powers", group: "Go to", to: "/admin/staff", keywords: "ta teaching assistants" });
+  if (can("manage_admins")) out.push({ id: "ai-models", label: "AI models", group: "Go to", to: "/admin/ai-models", keywords: "openrouter claude gpt gemini key test" });
   if (can("manage_admins")) out.push({ id: "audit", label: "Audit log", group: "Go to", to: "/admin/audit" });
   out.push(
     { id: "theme-light", label: "Light theme", group: "Theme", action: "theme-light", keywords: "appearance mode" },

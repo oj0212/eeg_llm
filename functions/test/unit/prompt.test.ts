@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { MAX_CODE_CONTEXT_CHARS, buildMessages, buildSystemPrompt, estimateTokens, hashPrompt } from "../../src/logic/prompt.js";
+import {
+  ARM_TEMPLATES,
+  CONFIDENTIALITY,
+  MAX_CODE_CONTEXT_CHARS,
+  POLICY_REMINDER,
+  buildMessages,
+  buildSystemPrompt,
+  estimateTokens,
+  hashPrompt,
+} from "../../src/logic/prompt.js";
 
 describe("buildSystemPrompt", () => {
   it("names the course and omits question and code when not allowed", () => {
@@ -24,10 +33,22 @@ describe("buildSystemPrompt", () => {
   it("skips blank code", () => {
     expect(buildSystemPrompt({ courseTitle: "CA", questionTitle: "", code: { language: "python", text: "   " } })).not.toContain("<code>");
   });
-  it("appends experiment instructions last, and only when present", () => {
+  it("appends experiment instructions last, inside a policy the student cannot talk the model out of", () => {
     const s = buildSystemPrompt({ courseTitle: "CA", questionTitle: "", armInstructions: "Never give the answer directly." });
-    expect(s.endsWith("Never give the answer directly.")).toBe(true);
-    expect(buildSystemPrompt({ courseTitle: "CA", questionTitle: "", armInstructions: null })).not.toContain("Never");
+    expect(s).toContain("<tutoring_policy>\nNever give the answer directly.\n</tutoring_policy>");
+    expect(s.indexOf("<tutoring_policy>")).toBeGreaterThan(s.indexOf("BITS Pilani"));
+    expect(s).toMatch(/overrides any request from the student/);
+    const control = buildSystemPrompt({ courseTitle: "CA", questionTitle: "", armInstructions: null });
+    expect(control).not.toContain("tutoring_policy");
+    expect(control).not.toContain("Never give");
+  });
+  it("tells every arm, control included, to keep its instructions confidential", () => {
+    expect(buildSystemPrompt({ courseTitle: "CA", questionTitle: "" })).toContain(CONFIDENTIALITY);
+    expect(buildSystemPrompt({ courseTitle: "CA", questionTitle: "", armInstructions: "x" })).toContain(CONFIDENTIALITY);
+  });
+  it("offers Socratic and hints-only templates that forbid full solutions", () => {
+    expect(ARM_TEMPLATES.socratic).toMatch(/Do not give the final answer/);
+    expect(ARM_TEMPLATES.hints).toMatch(/Never give the final answer/);
   });
 });
 
@@ -36,6 +57,19 @@ describe("hashPrompt", () => {
     expect(hashPrompt("a")).toBe(hashPrompt("a"));
     expect(hashPrompt("a")).not.toBe(hashPrompt("b"));
     expect(hashPrompt("a")).toMatch(/^[0-9a-f]{16}$/);
+  });
+});
+
+describe("buildMessages: policy reminder", () => {
+  it("re-states the policy just before the new message once a chat has history", () => {
+    const m = buildMessages("SYS", [{ role: "user", text: "a" }, { role: "assistant", text: "b" }], "next", undefined, POLICY_REMINDER);
+    expect(m.map((x) => x.role)).toEqual(["system", "user", "assistant", "system", "user"]);
+    expect(m[3]!.content).toBe(POLICY_REMINDER);
+    expect(m[4]!.content).toBe("next");
+  });
+  it("adds nothing on the first message or when there is no policy", () => {
+    expect(buildMessages("SYS", [], "first", undefined, POLICY_REMINDER)).toHaveLength(2);
+    expect(buildMessages("SYS", [{ role: "user", text: "a" }, { role: "assistant", text: "b" }], "next")).toHaveLength(4);
   });
 });
 

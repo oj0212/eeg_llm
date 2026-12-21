@@ -1,8 +1,9 @@
 /** The demo's documents must pass the same validation as real ones. */
 import { describe, expect, it } from "vitest";
-import { Assignment, Course, Material, Question } from "@platform/shared";
+import { ARM_TEMPLATES, Assignment, Course, Material, Question } from "@platform/shared";
+import { ExperimentConfig } from "../../src/logic/experiments.js";
 // @ts-expect-error plain .mjs without types
-import { COURSE, MATERIALS, STAFF, STUDENTS, assignments } from "../../../infra/demo/data.mjs";
+import { COURSE, MATERIALS, STAFF, STUDENTS, assignments, experiment } from "../../../infra/demo/data.mjs";
 // @ts-expect-error plain .mjs without types
 import { textPdf } from "../../../infra/demo/pdf.mjs";
 
@@ -18,6 +19,14 @@ describe("demo data", () => {
       }
     }
     for (const m of MATERIALS) Material.parse({ title: m.title, kind: m.kind, week: m.week, storagePath: "x", status: "published", order: 0 });
+  });
+
+  it("runs a valid experiment on an assignment that exists, with the real Socratic template", () => {
+    const config = ExperimentConfig.parse(experiment(ARM_TEMPLATES.socratic));
+    const ids = assignments(Date.UTC(2027, 0, 12, 9)).map((a: { id: string }) => a.id);
+    for (const a of config.assignments) expect(ids).toContain(a);
+    expect(config.arms.find((a) => a.id === "socratic")!.instructions).toBe(ARM_TEMPLATES.socratic);
+    expect(config.arms.find((a) => a.id === "control")!.instructions).toBe("");
   });
 
   it("has unique roster emails on the student domain, and a valid PDF", () => {

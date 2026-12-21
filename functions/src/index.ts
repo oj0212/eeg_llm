@@ -5,6 +5,7 @@
  * Phase 3: run gating and editor activity logging.
  * Phase 4: grading, grade release, extensions, research exports.
  * Phase 7: experiments (randomized masked model behaviour).
+ * AI tools: model configuration and checks, arm preview, mask check.
  */
 export { beforecreated, beforesignedin } from "./auth.js";
 export { importRoster } from "./roster.js";
@@ -27,4 +28,5 @@ export { logEditorEvents, startRun } from "./workspace.js";
 export { getGradingData, gradeAnswer, releaseGrades, setExtension } from "./grading.js";
 export { exportData } from "./exportData.js";
 export { activateExperiment, allocateExperiment, stopExperiment, upsertExperiment } from "./experiments.js";
+export { getAiModels, previewArm, runMaskCheckFn as runMaskCheck, setAiModels, testAiModels } from "./aiTools.js";
 export { getOpsStatus, nightlyBackup, nightlyIntegrity, reportClientError } from "./ops.js";

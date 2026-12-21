@@ -17,3 +17,36 @@ describe("parseModelMap", () => {
   });
   it("labels every model", () => expect(Object.keys(MODEL_LABELS).sort()).toEqual(["claude", "gemini", "gpt"]));
 });
+
+describe("parseCatalogue", () => {
+  it("keeps text models from the three vendors with prices per million, without batch or free variants", async () => {
+    const { parseCatalogue } = await import("../../src/logic/models.js");
+    const body = {
+      data: [
+        { id: "openai/gpt-6-luna", name: "OpenAI: GPT-6 Luna", pricing: { prompt: "0.0000001", completion: "0.0000005" }, architecture: { output_modalities: ["text"] } },
+        { id: "anthropic/claude-haiku-5.5", name: "Anthropic: Claude Haiku 5.5", pricing: { prompt: "0.0000001", completion: "0.0000005" } },
+        { id: "openai/gpt-6-luna:batch", name: "batch", pricing: {} },
+        { id: "google/gemini-3.5-flash-lite:free", name: "free", pricing: {} },
+        { id: "google/gemini-3.1-flash-image", name: "image", pricing: {}, architecture: { output_modalities: ["image"] } },
+        { id: "meta/llama-5", name: "Llama", pricing: {} },
+        { id: "google/gemini-3.8-flash", name: "Google: Gemini 3.8 Flash", pricing: { prompt: "bad" } },
+        { name: "no id" },
+      ],
+    };
+    expect(parseCatalogue(body)).toEqual([
+      { id: "anthropic/claude-haiku-5.5", name: "Anthropic: Claude Haiku 5.5", inputPerM: 0.1, outputPerM: 0.5 },
+      { id: "google/gemini-3.8-flash", name: "Google: Gemini 3.8 Flash", inputPerM: null, outputPerM: null },
+      { id: "openai/gpt-6-luna", name: "OpenAI: GPT-6 Luna", inputPerM: 0.1, outputPerM: 0.5 },
+    ]);
+    expect(parseCatalogue({})).toEqual([]);
+    expect(parseCatalogue(null)).toEqual([]);
+  });
+});
+
+describe("vendorProblems", () => {
+  it("requires each choice to stay with its own vendor", async () => {
+    const { vendorProblems } = await import("../../src/logic/models.js");
+    expect(vendorProblems(DEFAULT_MODEL_MAP)).toEqual([]);
+    expect(vendorProblems({ ...DEFAULT_MODEL_MAP, gpt: "anthropic/claude-haiku-5.5" })).toEqual(["GPT must be a model id starting with openai/"]);
+  });
+});

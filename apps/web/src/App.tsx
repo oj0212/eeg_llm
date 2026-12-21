@@ -19,6 +19,7 @@ import { ChatExplorer } from "./pages/admin/ChatExplorer";
 import { StudentsPage } from "./pages/admin/StudentsPage";
 import { ExportsPage } from "./pages/admin/ExportsPage";
 import { AuditLogPage } from "./pages/admin/AuditLogPage";
+import { AiModelsPage } from "./pages/admin/AiModelsPage";
 import { ExperimentsPage } from "./pages/admin/ExperimentsPage";
 import type { Power } from "@platform/shared";
 import { Skeleton } from "./components/Skeleton";
@@ -58,6 +59,7 @@ export function App() {
             <Route path="admin/courses/:courseId/students" element={<RequireStaff><StudentsPage /></RequireStaff>} />
             <Route path="admin/courses/:courseId/exports" element={<RequireStaff power="export"><ExportsPage /></RequireStaff>} />
             <Route path="admin/courses/:courseId/experiments" element={<RequireStaff power="manage_experiments"><ExperimentsPage /></RequireStaff>} />
+            <Route path="admin/ai-models" element={<RequireStaff power="manage_admins"><AiModelsPage /></RequireStaff>} />
             <Route path="admin/audit" element={<RequireStaff power="manage_admins"><AuditLogPage /></RequireStaff>} />
             <Route path="admin/courses/:courseId/roster" element={<RequireStaff power="manage_roster"><AdminRoster /></RequireStaff>} />
             <Route path="*" element={<p className="text-sm text-slate-600">Page not found.</p>} />

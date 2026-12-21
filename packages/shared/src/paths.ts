@@ -31,6 +31,7 @@ export const paths = {
   chatSession: (sessionId: string) => `chatSessions/${sessionId}`,
   chatTurns: (sessionId: string) => `chatSessions/${sessionId}/turns`,
   chatSessionPrivate: (sessionId: string) => `chatSessionsPrivate/${sessionId}`,
+  chatTurnPrivate: (sessionId: string, turnId: string) => `chatSessionsPrivate/${sessionId}/turns/${turnId}`,
   usageDaily: (uid: string, day: string) => `usage/${uid}__${day}`,
   editorEvents: (courseId: string, asgId: string, qId: string, uid: string) =>
     `editorEvents/${courseId}__${asgId}__${qId}__${uid}/events`,

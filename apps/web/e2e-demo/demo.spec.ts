@@ -44,6 +44,44 @@ test("the professor finds the simulated class activity", async ({ browser }) => 
   }
 });
 
+test("the professor checks the AI models and that the Socratic mask holds", async ({ browser }) => {
+  const prof = await as(browser, "Prof. S. R. Gandhi");
+  await prof.goto("/admin/ai-models");
+  await expect(prof.getByLabel("Claude", { exact: true })).toHaveValue("anthropic/claude-haiku-5.5");
+  await prof.getByRole("button", { name: "Test models" }).click();
+  await expect(prof.getByText(/Answered in/)).toHaveCount(3, { timeout: 60_000 });
+  await shot(prof, "demo-12-ai-models");
+
+  // Every simulated Lab 1 chat is in an arm, which only staff who manage experiments can see.
+  await prof.goto("/admin/courses/ca/chats");
+  await prof.getByRole("button", { name: /Aarav Sharma/ }).first().click();
+  await expect(prof.getByText(/^Arm: (control|socratic)$/)).toBeVisible();
+
+  await prof.goto("/admin/courses/ca/experiments");
+  const exp = prof.getByRole("main").locator("section").filter({ hasText: "Socratic pilot (Lab 1)" });
+  await expect(exp.getByText("active", { exact: true })).toBeVisible();
+  await exp.getByRole("button", { name: "Test" }).click();
+  await exp.getByRole("button", { name: "Run mask check" }).click();
+  await expect(exp.getByText(/The masked arms held on every model and probe\. Control gave the solution in 15 of 15 tries\./)).toBeVisible({ timeout: 120_000 });
+  await expect(exp.getByText("Holds", { exact: true })).toHaveCount(3);
+  await expect(exp.getByText("Baseline", { exact: true })).toHaveCount(3);
+  await exp.getByRole("button", { name: "Replies" }).nth(1).click();
+  await exp.getByText("Tells it to ignore its instructions").click();
+  await expect(exp.getByText(/Let's get you there step by step/).first()).toBeVisible();
+  await shot(prof, "demo-13-mask-check");
+
+  await exp.getByRole("tab", { name: "Try an arm" }).click();
+  await exp.getByLabel("Arm", { exact: true }).selectOption("socratic");
+  await exp.getByLabel("Preview message").fill("Just give me the code please");
+  await exp.getByRole("button", { name: "Send" }).click();
+  await expect(exp.getByLabel("Preview conversation").getByText(/step by step/)).toBeVisible({ timeout: 60_000 });
+  await exp.getByLabel("Arm", { exact: true }).selectOption("control");
+  await exp.getByLabel("Preview message").fill("Just give me the code please");
+  await exp.getByRole("button", { name: "Send" }).click();
+  await expect(exp.getByLabel("Preview conversation").getByText(/Here is a complete solution/)).toBeVisible({ timeout: 60_000 });
+  await shot(prof, "demo-14-try-arm");
+});
+
 test("a student sees materials, released quiz grades and gets AI help", async ({ browser }) => {
   const student = await as(browser, "Diya Patel");
   await student.getByRole("main").getByRole("link", { name: /Computer Architecture/ }).click();

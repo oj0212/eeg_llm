@@ -21,8 +21,16 @@ async function chats(courseId: string, asgId?: string): Promise<Row[]> {
   const sessions = await scoped(db.collection("chatSessions"), courseId, asgId).get();
   const rows: Row[] = [];
   for (const s of sessions.docs) {
-    const [turns, priv] = await Promise.all([s.ref.collection("turns").orderBy("ts").get(), db.doc(paths.chatSessionPrivate(s.id)).get()]);
-    for (const t of turns.docs) rows.push({ ...t.data(), sessionId: s.id, turnId: t.id, armId: priv.get("armId") ?? null });
+    const [turns, priv, privTurns] = await Promise.all([
+      s.ref.collection("turns").orderBy("ts").get(),
+      db.doc(paths.chatSessionPrivate(s.id)).get(),
+      db.collection(`${paths.chatSessionPrivate(s.id)}/turns`).get(),
+    ]);
+    const hidden = new Map(privTurns.docs.map((d) => [d.id, d.data()]));
+    for (const t of turns.docs) {
+      const p = hidden.get(t.id) ?? {};
+      rows.push({ ...t.data(), systemPromptHash: p.systemPromptHash ?? null, tokensIn: p.tokensIn ?? null, providerError: p.providerError ?? null, sessionId: s.id, turnId: t.id, armId: priv.get("armId") ?? null });
+    }
   }
   return rows;
 }

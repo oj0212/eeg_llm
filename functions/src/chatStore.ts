@@ -1,5 +1,5 @@
 /** Firestore implementation of the gateway's ChatStore. */
-import { Assignment, Question, paths, type ChatTurn, type Extension, type PermissionOverrides } from "@platform/shared";
+import { Assignment, PRIVATE_TURN_FIELDS, Question, paths, type ChatTurn, type Extension, type PermissionOverrides } from "@platform/shared";
 import { logger } from "firebase-functions";
 import { FieldValue, db } from "./lib/firebase.js";
 import { lockIsFree, type ChatContext, type ChatRequest, type ChatStore } from "./logic/gateway.js";
@@ -109,8 +109,10 @@ export const firestoreChatStore: ChatStore = {
 
   async writeTurn(sessionId, turn) {
     const ref = db.collection(paths.chatTurns(sessionId)).doc();
+    const { pub, priv } = splitTurn(turn);
     const batch = db.batch();
-    batch.set(ref, turn);
+    batch.set(ref, pub);
+    batch.set(db.doc(paths.chatTurnPrivate(sessionId, ref.id)), { ...priv, uid: turn.uid, courseId: turn.courseId, ts: turn.ts });
     batch.update(db.doc(paths.chatSession(sessionId)), { lastTurnAt: turn.ts, turnCount: FieldValue.increment(1) });
     await batch.commit();
     return ref.id;
@@ -127,3 +129,14 @@ export const firestoreChatStore: ChatStore = {
     await batch.commit();
   },
 };
+
+/** Splits a turn into the student-readable part and the staff-only part (see PRIVATE_TURN_FIELDS). */
+export function splitTurn(turn: ChatTurn): { pub: Record<string, unknown>; priv: Record<string, unknown> } {
+  const pub: Record<string, unknown> = { ...turn };
+  const priv: Record<string, unknown> = {};
+  for (const f of PRIVATE_TURN_FIELDS) {
+    priv[f] = turn[f] ?? null;
+    delete pub[f];
+  }
+  return { pub, priv };
+}

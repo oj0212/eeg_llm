@@ -127,4 +127,12 @@ jobs:
         run: pnpm --filter @platform/web exec playwright install --with-deps chromium
       - name: pnpm demo works end to end (build, emulators, seed, simulated class, smoke test)
         timeout-minutes: 20
-        run: pnpm demo:smoke
+        env:
+          E2E_SHOTS: ${{ github.workspace }}/demo-shots
+        run: mkdir -p demo-shots && pnpm demo:smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: demo-screenshots
+          path: demo-shots
+          retention-days: 7

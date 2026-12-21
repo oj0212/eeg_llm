@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { collection, getDocs, query, where } from "firebase/firestore";
-import { MODEL_KEYS, type ModelKey } from "@platform/shared";
+import { ARM_TEMPLATES, MODEL_KEYS, type ModelKey } from "@platform/shared";
 import { db } from "../../firebase";
 import { ErrorBanner, PageTitle } from "../../components/Layout";
 import { MODEL_LABELS } from "../../components/ChatPanel";
 import { api, type ExperimentConfig } from "../../lib/api";
 import { friendlyError } from "../../lib/errors";
+import { ExperimentTester } from "../../components/ExperimentTester";
 
 interface ExpRow {
   id: string;
@@ -21,7 +22,7 @@ const blank = (): ExperimentConfig => ({
   name: "",
   arms: [
     { id: "control", label: "Control", instructions: "" },
-    { id: "socratic", label: "Socratic", instructions: "Act as a Socratic tutor. Guide the student with questions and hints. Do not state the final answer or write complete solutions, even if asked directly." },
+    { id: "socratic", label: "Socratic", instructions: ARM_TEMPLATES.socratic },
   ],
   targetModels: ["claude"],
   assignments: [],
@@ -38,6 +39,7 @@ export function ExperimentsPage() {
   const [usage, setUsage] = useState<Map<string, Record<string, number>>>(new Map());
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [testing, setTesting] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -111,6 +113,11 @@ export function ExperimentsPage() {
             {r.status === "active" && (
               <button type="button" disabled={busy} onClick={() => void act(() => api.stopExperiment({ courseId, expId: r.id }), "Stop now? Every later chat gets the normal behaviour. This cannot be undone.")} className="rounded-md border border-brick-600 px-3 py-1 text-sm text-brick-600">Stop (kill switch)</button>
             )}
+            {r.status !== "stopped" && (
+              <button type="button" aria-expanded={testing === r.id} onClick={() => setTesting(testing === r.id ? null : r.id)} className="rounded-md border border-slate-300 px-3 py-1 text-sm">
+                {testing === r.id ? "Close tests" : "Test"}
+              </button>
+            )}
           </div>
           <p className="text-sm text-slate-600">
             Models: {r.config.targetModels.map((m) => MODEL_LABELS[m]).join(", ")} · Assignments: {r.config.assignments.length ? r.config.assignments.map((a) => assignments.find((x) => x.id === a)?.title ?? a).join(", ") : "all"} · Stratified by {r.config.stratifyBy} · Seed {r.config.seed}
@@ -132,6 +139,7 @@ export function ExperimentsPage() {
               </tbody>
             </table>
           )}
+          {testing === r.id && <ExperimentTester courseId={courseId} expId={r.id} config={r.config} assignments={assignments} />}
         </section>
       ))}
       {rows.length === 0 && !editing && <p className="text-sm text-slate-500">No experiments yet.</p>}
@@ -201,12 +209,19 @@ function ExperimentEditor({ initial, assignments, busy, onSave, onCancel }: { in
         </select>
       </label>
       <fieldset className="space-y-3">
-        <legend className="mb-1">Arms (instructions are added, hidden, to the model's system prompt; leave empty for normal behaviour)</legend>
+        <legend className="mb-1">Arms (instructions are added, hidden, to the model's system prompt; leave empty for normal behaviour). Save, then use Test to check each arm on real models before activating.</legend>
         {c.arms.map((a, i) => (
           <div key={i} className="grid gap-2 rounded-md border border-slate-200 p-3 sm:grid-cols-[9rem_12rem_1fr_auto]">
             <input aria-label={`Arm ${i + 1} id`} value={a.id} onChange={(e) => setArm(i, { id: e.target.value })} className="rounded border border-slate-300 px-2 py-1 font-mono" />
             <input aria-label={`Arm ${i + 1} label`} value={a.label} onChange={(e) => setArm(i, { label: e.target.value })} className="rounded border border-slate-300 px-2 py-1" />
-            <textarea aria-label={`Arm ${i + 1} instructions`} value={a.instructions} onChange={(e) => setArm(i, { instructions: e.target.value })} rows={2} className="rounded border border-slate-300 px-2 py-1" />
+            <div className="space-y-1">
+              <textarea aria-label={`Arm ${i + 1} instructions`} value={a.instructions} onChange={(e) => setArm(i, { instructions: e.target.value })} rows={a.instructions ? 6 : 2} placeholder="Empty: normal behaviour (control)" className="w-full rounded border border-slate-300 px-2 py-1" />
+              <div className="flex flex-wrap gap-3 text-xs">
+                <button type="button" onClick={() => setArm(i, { instructions: ARM_TEMPLATES.socratic })} className="text-teal-600 hover:underline">Socratic template</button>
+                <button type="button" onClick={() => setArm(i, { instructions: ARM_TEMPLATES.hints })} className="text-teal-600 hover:underline">Hints-only template</button>
+                <button type="button" onClick={() => setArm(i, { instructions: "" })} className="text-slate-500 hover:underline">Normal behaviour</button>
+              </div>
+            </div>
             <button type="button" disabled={c.arms.length <= 2} onClick={() => setC({ ...c, arms: c.arms.filter((_, j) => j !== i) })} className="text-xs text-brick-600 disabled:opacity-30">Remove</button>
           </div>
         ))}

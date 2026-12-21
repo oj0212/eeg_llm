@@ -86,7 +86,10 @@ beforeEach(async () => {
     await setDoc(doc(db, "chatSessions/c1"), { uid: "stu1", asgId: "a1" });
     await setDoc(doc(db, "chatSessions/c1/turns/t1"), { role: "user", text: "hi" });
     await setDoc(doc(db, "chatSessionsPrivate/c1"), { armId: "socratic" });
+    await setDoc(doc(db, "chatSessionsPrivate/c1/turns/t1"), { tokensIn: 900, systemPromptHash: "abc" });
     await setDoc(doc(db, "experiments/e1"), { name: "Socratic" });
+    await setDoc(doc(db, "experiments/e1/checks/k1"), { summary: [] });
+    await setDoc(doc(db, "config/ai"), { models: { claude: "anthropic/x", gpt: "openai/x", gemini: "google/x" } });
     await setDoc(doc(db, "systemPrompts/p1"), { text: "secret" });
     await setDoc(doc(db, "auditLog/x1"), { action: "export" });
     await setDoc(doc(db, "drafts/ca__a1_stu1"), draft("a1"));
@@ -232,6 +235,18 @@ describe("logs and research data are server-only", () => {
     await assertFails(getDoc(doc(student(), "experiments/e1")));
     await assertSucceeds(getDoc(doc(ta(), "chatSessionsPrivate/c1")));
     await assertFails(getDoc(doc(ta(without("manage_experiments")), "chatSessionsPrivate/c1")));
+    await assertFails(getDoc(doc(student(), "chatSessionsPrivate/c1/turns/t1")));
+    await assertSucceeds(getDoc(doc(ta(), "chatSessionsPrivate/c1/turns/t1")));
+    await assertFails(getDoc(doc(ta(without("manage_experiments")), "chatSessionsPrivate/c1/turns/t1")));
+    await assertFails(setDoc(doc(ta(), "chatSessionsPrivate/c1/turns/t2"), { tokensIn: 1 }));
+    await assertFails(getDoc(doc(student(), "experiments/e1/checks/k1")));
+    await assertSucceeds(getDoc(doc(ta(), "experiments/e1/checks/k1")));
+    await assertFails(getDoc(doc(ta(without("manage_experiments")), "experiments/e1/checks/k1")));
+  });
+  it("keeps the AI model configuration server-only", async () => {
+    await assertFails(getDoc(doc(student(), "config/ai")));
+    await assertFails(getDoc(doc(admin(), "config/ai")));
+    await assertFails(setDoc(doc(admin(), "config/ai"), { models: {} }));
   });
   it("shows system prompts and the audit log to admins only", async () => {
     await assertFails(getDoc(doc(ta(), "systemPrompts/p1")));
