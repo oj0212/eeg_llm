@@ -22,14 +22,24 @@ interface Props {
   uid: string;
   courseId: string;
   asgId: string;
-  question: StudentQuestionView;
+  /** In study mode, a material: id is the material's id. */
+  question: Pick<StudentQuestionView, "id" | "type" | "allowedModels" | "canChat">;
   consentAccepted: boolean;
   getCode?: () => string | undefined;
+  /** Study mode: the page of the material on screen, sent with each message. */
+  getPage?: () => number | undefined;
+  /** Replaces the default heading and suggestions of an empty chat. */
+  emptyTitle?: string;
+  suggestions?: string[];
+  /** Puts text in the message box (e.g. what the student selected on a slide); a new nonce applies it again. */
+  prefill?: { text: string; nonce: number } | null;
+  /** Shown instead of the composer when AI is paused, e.g. during a closed-book quiz. */
+  pausedReason?: string | null;
   /** Skips loading history from Firestore; used by the visual preview harness. */
   initialMessages?: ChatMessage[];
 }
 
-export function ChatPanel({ uid, courseId, asgId, question, consentAccepted, getCode, initialMessages }: Props) {
+export function ChatPanel({ uid, courseId, asgId, question, consentAccepted, getCode, getPage, emptyTitle, suggestions, prefill, pausedReason, initialMessages }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages ?? []);
   const [sessionId, setSessionId] = useState<string | undefined>();
   const [model, setModel] = useState<ModelKey | undefined>(question.allowedModels[0]);
@@ -40,6 +50,18 @@ export function ChatPanel({ uid, courseId, asgId, question, consentAccepted, get
   const bottom = useRef<HTMLDivElement>(null);
   /** A message sent before the previous chat finished loading waits here, so loading cannot overwrite it. */
   const queued = useRef<string | null>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (!prefill) return;
+    setInput(prefill.text);
+    requestAnimationFrame(() => {
+      const el = box.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    });
+  }, [prefill]);
 
   useEffect(() => {
     if (!question.allowedModels.includes(model as ModelKey)) setModel(question.allowedModels[0]);
@@ -118,7 +140,7 @@ export function ChatPanel({ uid, courseId, asgId, question, consentAccepted, get
       setMessages((m) => (m.length === 0 ? m : [...m.slice(0, -1), fn(m[m.length - 1]!)]));
     try {
       const { stream, data } = await api.chat.stream(
-        { courseId, asgId, qId: question.id, model, message: text, sessionId, code: getCode?.(), clientSessionId: clientSessionId() },
+        { courseId, asgId, qId: question.id, model, message: text, sessionId, code: getCode?.(), page: getPage?.(), clientSessionId: clientSessionId() },
         { signal: controller.signal },
       );
       // If the stream is stopped (Stop, another question, leaving the page), the SDK also rejects
@@ -171,10 +193,10 @@ export function ChatPanel({ uid, courseId, asgId, question, consentAccepted, get
         {!loading && messages.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center px-2 pb-6 text-center">
             <span className="mb-3 grid h-10 w-10 place-items-center rounded-full bg-teal-50 text-teal-600"><IconSparkle /></span>
-            <p className="text-base font-medium">Ask {label} about this question</p>
+            <p className="text-base font-medium">{emptyTitle ?? `Ask ${label} about this question`}</p>
             <p className="mt-1 max-w-xs text-xs text-slate-500">Your conversation is saved and visible to your instructor.</p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
-              {SUGGESTIONS[question.type === "code" ? "code" : "text"].map((sug) => (
+              {(suggestions ?? SUGGESTIONS[question.type === "code" ? "code" : "text"]).map((sug) => (
                 <button
                   key={sug}
                   type="button"
@@ -222,9 +244,13 @@ export function ChatPanel({ uid, courseId, asgId, question, consentAccepted, get
         </div>
         <div ref={bottom} />
       </div>
+      {pausedReason ? (
+        <p role="status" className="m-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">{pausedReason}</p>
+      ) : (
       <form onSubmit={send} className="p-3 pt-1">
         <div className="rounded-2xl border border-slate-300 bg-surface shadow-sm focus-within:border-teal-600">
           <textarea
+            ref={box}
             aria-label="Message"
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -276,6 +302,7 @@ export function ChatPanel({ uid, courseId, asgId, question, consentAccepted, get
         </div>
         <p className="mt-1.5 px-2 text-[11px] text-slate-400">Enter to send, Shift+Enter for a new line. AI can be wrong; check its answers.</p>
       </form>
+      )}
     </Shell>
   );
 }

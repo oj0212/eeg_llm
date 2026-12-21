@@ -111,3 +111,19 @@ describe("estimateTokens", () => {
     expect(estimateTokens("abcde")).toBe(2);
   });
 });
+
+describe("study section", async () => {
+  const { studySection } = await import("../../src/logic/prompt.js");
+  it("says what is open and wraps the page text", () => {
+    const s = buildSystemPrompt({ courseTitle: "CA", questionTitle: "", material: { title: "Lecture 2", page: 3, pageCount: 9, excerpt: "[Page 3, open on screen]\nForwarding" } });
+    expect(s).toContain('studying the course material "Lecture 2" (page 3 of 9 is open)');
+    expect(s).toContain("<material>\n[Page 3, open on screen]\nForwarding\n</material>");
+    expect(s).toMatch(/diagrams, figures and some formatting are missing/);
+  });
+  it("asks the student to paste the text when none could be read", () => {
+    const s = studySection({ title: "Scanned notes", page: 1, pageCount: 0, excerpt: "" });
+    expect(s).toContain('"Scanned notes", with you beside it');
+    expect(s).toMatch(/not available to you/);
+    expect(s).not.toContain("<material>");
+  });
+});

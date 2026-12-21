@@ -38,6 +38,8 @@ export const ChatRequest = z.object({
   code: z.string().max(200_000).optional(),
   /** Browser session id used to check a lab-code unlock. */
   clientSessionId: z.string().min(8).max(80),
+  /** Study mode (asgId is STUDY_ASG_ID): the page of the material the student has open. */
+  page: z.number().int().min(1).max(5000).optional(),
 });
 export type ChatRequest = z.infer<typeof ChatRequest>;
 
@@ -54,6 +56,10 @@ export interface ChatContext {
   turnsOnQuestion: number;
   tokensToday: number;
   arm: { armId: string | null; expId: string | null; instructions: string | null };
+  /** Study mode: the material and the text of the pages on screen. */
+  material?: { title: string; page: number; pageCount: number; excerpt: string } | null;
+  /** Study mode: the closed-book assessment that pauses study AI right now, if any. */
+  studyPausedBy?: string | null;
 }
 
 /** A chat lock older than this is treated as abandoned (e.g. the function instance crashed). */
@@ -87,7 +93,7 @@ export interface GatewayDeps {
   signal: AbortSignal;
 }
 
-export type GatewayReason = DenyReason | "not_found" | "consent_required" | "not_enrolled" | "invalid_session" | "busy";
+export type GatewayReason = DenyReason | "not_found" | "consent_required" | "not_enrolled" | "invalid_session" | "busy" | "study_paused";
 
 export type ChatResult =
   | {
@@ -113,6 +119,7 @@ export async function handleChat(deps: GatewayDeps, uid: string, req: ChatReques
   // Without consent nothing is logged and nothing is sent to a model.
   if (ctx.consentVersion !== CONSENT_VERSION) return { ok: false, reasons: ["consent_required"], sessionId: null };
   if (!ctx.enrollment) return { ok: false, reasons: ["not_enrolled"], sessionId: null };
+  if (ctx.studyPausedBy) return { ok: false, reasons: ["study_paused"], sessionId: null };
   if (
     req.sessionId !== undefined &&
     (!ctx.session ||
@@ -151,6 +158,7 @@ export async function handleChat(deps: GatewayDeps, uid: string, req: ChatReques
     modelChosen: req.model,
     permissionSnapshot: decision.permissions,
     replyTo: null,
+    ...(ctx.material ? { studyPage: ctx.material.page } : {}),
   };
 
   if (!verdict.allowed) {
@@ -201,6 +209,7 @@ async function answer(
         ? { language: ctx.question.language ?? p.languages[0]!, text: req.code }
         : undefined,
     armInstructions: ctx.arm.instructions,
+    material: ctx.material ?? undefined,
   });
   const promptHash = hashPrompt(system);
   const providerModelId = deps.models[req.model];
@@ -287,4 +296,5 @@ export const GATEWAY_MESSAGES: Record<Exclude<GatewayReason, DenyReason>, string
   not_enrolled: "You are not enrolled in this course.",
   invalid_session: "This chat cannot be continued. Start a new chat.",
   busy: "Wait for the current answer to finish before sending another message.",
+  study_paused: "AI help on course materials is paused while a closed-book assessment is open.",
 };

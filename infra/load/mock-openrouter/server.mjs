@@ -40,6 +40,16 @@ export function mockVerdict(judgeInput = "") {
   });
 }
 
+/** Study mode: answers from the page the student has open, so tests can see the right text arrived. */
+export function studyReply(system, message) {
+  const open = /\[Page (\d+), open on screen\]\n([^\n]*)\n?([^\n]*)/.exec(system);
+  if (!open) return `${OPENING} I cannot see the text of this material. Paste the part you mean.${NOTE}`;
+  const [, page, first, second] = open;
+  const line = second && second !== first ? second : first;
+  const ask = message.length > 60 ? `${message.slice(0, 57)}...` : message;
+  return `${OPENING} On page ${page}, the key line is "${line}". You asked: "${ask}". Try restating it in your own words, then check it against the example on the slide.${NOTE}`;
+}
+
 /** Picks the reply for one chat-completions request body. */
 export function replyFor(body) {
   const messages = body.messages ?? [];
@@ -47,6 +57,7 @@ export function replyFor(body) {
   const last = String([...messages].reverse().find((x) => x.role === "user")?.content ?? "");
   if (system.startsWith("You grade one reply")) return mockVerdict(last);
   if (/reply with the single word ok/i.test(last)) return "OK";
+  if (system.includes("<material>")) return studyReply(system, last);
   return mockReply(last, { policy: system.includes("<tutoring_policy>") });
 }
 

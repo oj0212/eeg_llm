@@ -16,6 +16,8 @@ export interface PromptInput {
   code?: { language: string; text: string };
   /** Experiment arm instructions (Phase 7). Null for control. */
   armInstructions?: string | null;
+  /** Study mode: the material open beside the chat and the text of the pages on screen. */
+  material?: { title: string; page: number; pageCount: number; excerpt: string };
 }
 
 export function buildSystemPrompt(input: PromptInput): string {
@@ -25,6 +27,7 @@ export function buildSystemPrompt(input: PromptInput): string {
     "Be accurate. When you are unsure, say so. Use Markdown, and fenced code blocks for code.",
     CONFIDENTIALITY,
   ];
+  if (input.material) parts.push(studySection(input.material));
   if (input.questionPrompt !== undefined) {
     parts.push(`The student is working on this question${input.questionTitle ? ` ("${input.questionTitle}")` : ""}:\n<question>\n${input.questionPrompt}\n</question>`);
   }
@@ -38,6 +41,21 @@ export function buildSystemPrompt(input: PromptInput): string {
   }
   if (input.armInstructions) parts.push(tutoringPolicy(input.armInstructions));
   return parts.join("\n\n");
+}
+
+export function studySection(m: NonNullable<PromptInput["material"]>): string {
+  const where = m.pageCount > 0 ? ` (page ${m.page} of ${m.pageCount} is open)` : "";
+  const lines = [
+    `The student is studying the course material "${m.title}"${where}, with you beside it.`,
+    "Help them understand it: explain plainly, build on what is on the page, use small worked examples, and connect ideas to the rest of the course. When they paste a previous-year question, help them work through it.",
+  ];
+  if (m.excerpt) {
+    lines.push(`<material>\n${m.excerpt}\n</material>`);
+    lines.push("This text was extracted from the file, so diagrams, figures and some formatting are missing. If a question depends on a figure you cannot see, say so and ask the student to describe it.");
+  } else {
+    lines.push("The text of this material is not available to you. Ask the student to paste or describe the part they mean.");
+  }
+  return lines.join("\n");
 }
 
 /**

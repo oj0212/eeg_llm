@@ -5,7 +5,7 @@ import { Layout } from "./components/Layout";
 import { Login } from "./pages/Login";
 import { Home } from "./pages/Home";
 import { CoursePage } from "./pages/CoursePage";
-import { MaterialViewer } from "./pages/MaterialViewer";
+import { StudyPage } from "./pages/StudyPage";
 import { AdminHome } from "./pages/admin/AdminHome";
 import { AdminMaterials } from "./pages/admin/AdminMaterials";
 import { AdminRoster } from "./pages/admin/AdminRoster";
@@ -46,7 +46,7 @@ export function App() {
           <Route element={<RequireAuth><Layout /></RequireAuth>}>
             <Route index element={<Home />} />
             <Route path="courses/:courseId" element={<CoursePage />} />
-            <Route path="courses/:courseId/materials/:materialId" element={<MaterialViewer />} />
+            <Route path="courses/:courseId/materials/:materialId" element={<StudyPage />} />
             <Route path="courses/:courseId/assignments/:asgId" element={<AssignmentPage />} />
             <Route path="admin" element={<RequireStaff><AdminHome /></RequireStaff>} />
             <Route path="admin/staff" element={<RequireStaff power="manage_powers"><AdminStaff /></RequireStaff>} />

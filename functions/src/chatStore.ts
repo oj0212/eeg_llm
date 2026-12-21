@@ -1,5 +1,21 @@
 /** Firestore implementation of the gateway's ChatStore. */
-import { Assignment, PRIVATE_TURN_FIELDS, Question, paths, type ChatTurn, type Extension, type PermissionOverrides } from "@platform/shared";
+import {
+  Assignment,
+  PRIVATE_TURN_FIELDS,
+  Question,
+  inAudience,
+  isStudy,
+  paths,
+  studyAssignment,
+  studyExcerpt,
+  studyPausedBy,
+  type ChatTurn,
+  type Extension,
+  type Material,
+  type OpenAssessment,
+  type PermissionOverrides,
+} from "@platform/shared";
+import { materialText } from "./materialText.js";
 import { logger } from "firebase-functions";
 import { FieldValue, db } from "./lib/firebase.js";
 import { lockIsFree, type ChatContext, type ChatRequest, type ChatStore } from "./logic/gateway.js";
@@ -7,6 +23,69 @@ import type { HistoryTurn } from "./logic/prompt.js";
 import { armFor } from "./experiments.js";
 
 const HISTORY_LIMIT = 40;
+
+async function loadHistory(sessionId: string): Promise<HistoryTurn[]> {
+  const turns = await db.collection(paths.chatTurns(sessionId)).orderBy("ts", "desc").limit(HISTORY_LIMIT).get();
+  return turns.docs
+    .map((d) => d.data() as ChatTurn)
+    .filter((t) => t.role === "user" || (t.role === "assistant" && t.text !== ""))
+    .reverse()
+    .map((t) => ({ role: t.role as "user" | "assistant", text: t.text }));
+}
+
+/**
+ * Study mode: the "question" is a course material (qId is its id) and the context is the text of
+ * the pages the student has open. Limits, logging and experiments work as for questions.
+ */
+async function loadStudy(uid: string, req: ChatRequest, day: string): Promise<ChatContext | null> {
+  const [user, enrollment, course, material, session, usageQ, usageDay, assessments] = await Promise.all([
+    db.doc(paths.user(uid)).get(),
+    db.doc(paths.enrollment(req.courseId, uid)).get(),
+    db.doc(paths.course(req.courseId)).get(),
+    db.doc(paths.material(req.courseId, req.qId)).get(),
+    req.sessionId ? db.doc(paths.chatSession(req.sessionId)).get() : Promise.resolve(null),
+    db.doc(paths.usageQuestion(req.courseId, req.asgId, req.qId, uid)).get(),
+    db.doc(paths.usageDaily(uid, day)).get(),
+    db.collection(`courses/${req.courseId}/assignments`).where("status", "==", "published").get(),
+  ]);
+  if (!course.exists || !material.exists) return null;
+  const m = material.data() as Material;
+  const section = (enrollment.get("section") as string | null) ?? undefined;
+  if (m.status !== "published" || !inAudience(m.audience, { uid, section })) return null;
+
+  const defaults = (course.get("defaults") as PermissionOverrides | undefined) ?? {};
+  const extensions = (enrollment.get("extensions") as Record<string, Extension> | undefined) ?? {};
+  const pausedBy = studyPausedBy(
+    assessments.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<OpenAssessment, "id">) })),
+    defaults,
+    { uid, section, extensions },
+    Date.now(),
+  );
+  const pages = pausedBy ? [] : await materialText(req.courseId, req.qId, m.storagePath);
+  const page = Math.min(Math.max(1, req.page ?? 1), Math.max(1, pages.length));
+  const consent = user.get("consent") as { version?: string; accepted?: boolean } | undefined;
+  return {
+    consentVersion: consent?.accepted ? (consent.version ?? null) : null,
+    enrollment: enrollment.exists ? { section } : null,
+    course: {
+      title: (course.get("title") as string | undefined) ?? "",
+      defaults,
+      labNetworks: (course.get("labNetworks") as string[] | undefined) ?? [],
+    },
+    assignment: studyAssignment(),
+    question: { title: m.title, prompt: "", permissions: { llmContextQuestion: "deny", llmContextCode: "deny" } },
+    unlockSessionId: null,
+    session: session?.exists
+      ? { uid: session.get("uid") as string, courseId: session.get("courseId") as string, asgId: session.get("asgId") as string, qId: session.get("qId") as string }
+      : null,
+    history: session?.exists ? await loadHistory(session.id) : [],
+    turnsOnQuestion: (usageQ.get("turns") as number | undefined) ?? 0,
+    tokensToday: (usageDay.get("tokens") as number | undefined) ?? 0,
+    arm: enrollment.exists ? await armFor(uid, req.courseId, req.asgId, req.model, section ?? null) : { armId: null, expId: null, instructions: null },
+    material: { title: m.title, page, pageCount: pages.length, excerpt: studyExcerpt(pages, page).text },
+    studyPausedBy: pausedBy,
+  } satisfies ChatContext;
+}
 
 export const firestoreChatStore: ChatStore = {
   async acquireLock(uid, now) {
@@ -24,6 +103,7 @@ export const firestoreChatStore: ChatStore = {
   },
 
   async load(uid, req, day) {
+    if (isStudy(req.asgId)) return loadStudy(uid, req, day);
     const [user, enrollment, course, assignment, question, unlock, session, usageQ, usageDay] = await Promise.all([
       db.doc(paths.user(uid)).get(),
       db.doc(paths.enrollment(req.courseId, uid)).get(),
@@ -43,19 +123,7 @@ export const firestoreChatStore: ChatStore = {
       return null;
     }
 
-    let history: HistoryTurn[] = [];
-    if (session?.exists) {
-      const turns = await db
-        .collection(paths.chatTurns(session.id))
-        .orderBy("ts", "desc")
-        .limit(HISTORY_LIMIT)
-        .get();
-      history = turns.docs
-        .map((d) => d.data() as ChatTurn)
-        .filter((t) => t.role === "user" || (t.role === "assistant" && t.text !== ""))
-        .reverse()
-        .map((t) => ({ role: t.role as "user" | "assistant", text: t.text }));
-    }
+    const history = session?.exists ? await loadHistory(session.id) : [];
 
     const consent = user.get("consent") as { version?: string; accepted?: boolean } | undefined;
     const extensions = (enrollment.get("extensions") as Record<string, Extension> | undefined) ?? {};

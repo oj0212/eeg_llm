@@ -22,9 +22,29 @@ export const DEMO_LOGINS = [...STAFF, ...STUDENTS.slice(0, 3)];
 
 export const MATERIALS = [
   { id: "m-lec1", kind: "slides", week: 1, title: "Lecture 1: Performance and the iron law", lines: ["CPU time = instructions x CPI x clock period", "Amdahl's law and speedup", "Benchmarks: SPEC CPU"] },
-  { id: "m-lec2", kind: "slides", week: 2, title: "Lecture 2: Pipelining", lines: ["The 5-stage MIPS pipeline: IF ID EX MEM WB", "Structural, data and control hazards", "Forwarding and the load-use stall"] },
+  {
+    id: "m-lec2",
+    kind: "slides",
+    week: 2,
+    title: "Lecture 2: Pipelining",
+    pages: [
+      ["The 5-stage MIPS pipeline: IF ID EX MEM WB", "One instruction enters each cycle", "Ideal CPI = 1"],
+      ["Structural, data and control hazards", "A hazard stops the next instruction from starting on time"],
+      ["Data hazards: read after write (RAW)", "add $t0, $s1, $s2 then sub $t2, $t0, $s3", "sub needs $t0 before add writes it back"],
+      ["Forwarding and the load-use stall", "Forwarding passes a result from EX/MEM straight to EX", "A load's value is ready only after MEM: one bubble"],
+    ],
+  },
   { id: "m-tut1", kind: "tut", week: 1, title: "Tutorial 1: CPI and speedup", lines: ["1. A program runs 2e9 instructions at CPI 1.5 on a 2 GHz clock...", "2. Apply Amdahl's law when 40% of time is sped up 4x."] },
   { id: "m-lab1", kind: "lab", week: 2, title: "Lab sheet 1: Pipeline hazards", lines: ["Write a hazard detector for a list of MIPS instructions.", "Use the AI assistant to check your reasoning, not to write the code."] },
+  {
+    id: "m-pyq1",
+    kind: "pyq",
+    title: "Mid-sem 2025-26: Pipelining questions",
+    pages: [
+      ["Q1 (4 marks). A 5-stage pipeline runs 100 instructions.", "How many cycles does it take with no hazards?"],
+      ["Q2 (6 marks). lw $t0, 0($s0) is followed by add $t1, $t0, $t2.", "With forwarding, how many stall cycles are needed? Explain."],
+    ],
+  },
 ];
 
 const H = 3600_000;

@@ -27,7 +27,7 @@ writeFileSync(
   [
     `OPENROUTER_BASE_URL=${key ? "https://openrouter.ai/api/v1" : "http://127.0.0.1:8787/api/v1"}`,
     "ALLOWED_EMAIL_DOMAINS=pilani.bits-pilani.ac.in",
-    'MODEL_MAP={"claude":"anthropic/claude-haiku-5.5","gpt":"openai/gpt-6-luna","gemini":"google/gemini-3.8-flash"}',
+    'MODEL_MAP={"claude":"anthropic/claude-haiku-5.5","gpt":"openai/gpt-6-luna","gemini":"google/gemini-3.5-flash-lite"}',
     "CHAT_MIN_INSTANCES=0",
     "BACKUP_BUCKET=none",
     "JUDGE_MODEL=anthropic/claude-sonnet-5.5",

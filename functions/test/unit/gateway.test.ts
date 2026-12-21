@@ -299,7 +299,7 @@ describe("handleChat: refusals", () => {
     const cases: [Partial<ChatContext>, string][] = [
       [{ question: { title: "Q", prompt: "P", permissions: { llmModels: ["gpt"] } } }, "model_not_allowed"],
       [{ turnsOnQuestion: 40 }, "turn_limit_reached"],
-      [{ tokensToday: 200_000 }, "token_limit_reached"],
+      [{ tokensToday: 600_000 }, "token_limit_reached"],
     ];
     for (const [over, reason] of cases) {
       const store = new FakeStore(context(over));
@@ -458,6 +458,43 @@ describe("lockIsFree", () => {
 
 describe("GATEWAY_MESSAGES", () => {
   it("covers every gateway-specific reason", () => {
-    expect(Object.keys(GATEWAY_MESSAGES).sort()).toEqual(["busy", "consent_required", "invalid_session", "not_enrolled", "not_found"]);
+    expect(Object.keys(GATEWAY_MESSAGES).sort()).toEqual(["busy", "consent_required", "invalid_session", "not_enrolled", "not_found", "study_paused"]);
+  });
+});
+
+describe("handleChat: study mode", () => {
+  const study = (over: Partial<ChatContext> = {}) =>
+    context({
+      question: { title: "Lecture 2: Pipelining", prompt: "", permissions: { llmContextQuestion: "deny", llmContextCode: "deny" } },
+      material: { title: "Lecture 2: Pipelining", page: 2, pageCount: 4, excerpt: "[Page 2, open on screen]\nThe load-use stall" },
+      ...over,
+    });
+
+  it("sends the open page's text, records the page on both turns, and leaves the question out", async () => {
+    const store = new FakeStore(study());
+    const prov = provider(okEvents);
+    const r = await handleChat(deps(store, prov).d, "u1", request({ asgId: "_study", qId: "m-lec2", page: 2 }));
+    expect(r.ok).toBe(true);
+    const system = prov.calls[0]!.messages[0]!.content;
+    expect(system).toContain('studying the course material "Lecture 2: Pipelining" (page 2 of 4 is open)');
+    expect(system).toContain("<material>\n[Page 2, open on screen]\nThe load-use stall\n</material>");
+    expect(system).not.toContain("<question>");
+    expect(store.turns.map((t) => t.turn.studyPage)).toEqual([2, 2]);
+  });
+
+  it("refuses while a closed-book assessment is open, without logging or calling a model", async () => {
+    const store = new FakeStore(study({ studyPausedBy: "Quiz 1" }));
+    const prov = provider(okEvents);
+    const r = await handleChat(deps(store, prov).d, "u1", request({ asgId: "_study", qId: "m-lec2", page: 1 }));
+    expect(r).toEqual({ ok: false, reasons: ["study_paused"], sessionId: null });
+    expect(prov.calls).toEqual([]);
+    expect(store.turns).toEqual([]);
+    expect(GATEWAY_MESSAGES.study_paused).toMatch(/paused while a closed-book assessment is open/);
+  });
+
+  it("leaves question chats without a page", async () => {
+    const store = new FakeStore(context());
+    await handleChat(deps(store, provider(okEvents)).d, "u1", request());
+    expect(store.turns[0]!.turn).not.toHaveProperty("studyPage");
   });
 });

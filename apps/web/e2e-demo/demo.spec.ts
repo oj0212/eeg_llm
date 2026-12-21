@@ -116,6 +116,26 @@ test("a student sees materials, released quiz grades and gets AI help", async ({
   }
 });
 
+test("a student studies the lecture slides with the AI beside them", async ({ browser }) => {
+  const student = await as(browser, "Kabir Singh");
+  await student.goto("/courses/ca");
+  await expect(student.getByRole("heading", { name: "Previous year questions" })).toBeVisible();
+  await student.getByRole("main").getByRole("link", { name: /Lecture 2: Pipelining/ }).click();
+  await expect(student.getByText("of 4", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await student.getByLabel("Page", { exact: true }).fill("3");
+  await student.getByLabel("Page", { exact: true }).press("Enter");
+  await expect(student.getByText("Page 3 of 4")).toBeVisible({ timeout: 15_000 });
+  await student.getByRole("button", { name: "Explain this page simply" }).click();
+  await expect(student.getByText(/On page 3, the key line is "Data hazards: read after write \(RAW\)"/)).toBeVisible({ timeout: 60_000 });
+  await shot(student, "demo-15-study-mode");
+
+  const prof = await as(browser, "Prof. S. R. Gandhi");
+  await prof.goto("/admin/courses/ca/chats?asg=_study");
+  await prof.getByRole("button", { name: /Kabir Singh/ }).first().click();
+  await expect(prof.getByText("On page 3").first()).toBeVisible();
+  await expect(prof.getByText(/Studying Lecture 2: Pipelining/).first()).toBeVisible();
+});
+
 test("the TA signs in with teaching tools", async ({ browser }) => {
   const ta = await as(browser, "Meera Iyer");
   await expect(ta).toHaveURL(/\/admin$/);

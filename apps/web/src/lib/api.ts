@@ -71,6 +71,8 @@ export interface ChatInput {
   message: string;
   sessionId?: string;
   code?: string;
+  /** Study mode: the material page on screen. */
+  page?: number;
   clientSessionId: string;
 }
 
@@ -223,7 +225,7 @@ export const api = {
   ),
   getMaterialUrl: call<
     { courseId: string; materialId: string; context?: { asgId: string; qId: string; clientSessionId: string } },
-    { url: string; downloadable: boolean; title: string }
+    { url: string; downloadable: boolean; title: string; fileType?: string }
   >("getMaterialUrl"),
   startRun: call<
     { courseId: string; asgId: string; qId: string; language: Language; clientSessionId: string },

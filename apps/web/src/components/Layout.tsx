@@ -21,7 +21,7 @@ function readCollapsed(): boolean {
 }
 
 /** Assignment pages use the full width for the editor and chat. */
-const isWorkspace = (path: string) => /^\/courses\/[^/]+\/assignments\/[^/]+/.test(path);
+const isWorkspace = (path: string) => /^\/courses\/[^/]+\/(assignments|materials)\/[^/]+/.test(path);
 
 export function Layout() {
   const location = useLocation();

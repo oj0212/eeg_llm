@@ -15,14 +15,15 @@ export const ModelMap = z
 export type ModelMap = z.infer<typeof ModelMap>;
 
 /**
- * Each vendor's fast, low-cost tier as of December 2026. GPT-4o mini (the earlier default) is
- * shut down by OpenAI on 14 Jan 2027, so check these with "AI models" in the staff area before
- * term and again if a vendor announces a retirement; admins can change them there.
+ * Each vendor's low-cost tier as of December 2026. GPT-4o mini (the earlier default) is shut down
+ * by OpenAI on 14 Jan 2027. Gemini 3.8 Flash is half price only until 31 Dec 2026 ($1.50 / $7.50
+ * after), so Gemini defaults to 3.5 Flash-Lite. Check these with "AI models" in the staff area
+ * before term and again if a vendor announces a retirement; admins can change them there.
  */
 export const DEFAULT_MODEL_MAP: ModelMap = {
   claude: "anthropic/claude-haiku-5.5",
   gpt: "openai/gpt-6-luna",
-  gemini: "google/gemini-3.8-flash",
+  gemini: "google/gemini-3.5-flash-lite",
 };
 
 export function parseModelMap(json: string | undefined): ModelMap {

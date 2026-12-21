@@ -17,11 +17,11 @@ CODE = 0.4 * 700        # 40% of messages on coding questions, ~700-token progra
 USER = 150              # student's message: short questions mixed with pasted PYQs
 REPLY = 550             # visible answer (explanations of PYQs run long)
 HISTORY_CAP = 6300      # 24,000 characters of history kept, about 6,300 tokens
-MATERIALS = 0           # course material in context; 0 today (no study mode yet)
+MATERIALS = 1500        # study mode: the page on screen and its neighbours
 MEAN_CONV = 7           # messages per conversation (measured 5.6 in a 309-student course)
-THINK = {"Claude Haiku 5.5": 400, "GPT-6 Luna": 400, "Gemini 3.8 Flash": 600}
-PRICE = {"Claude Haiku 5.5": (0.10, 0.50), "GPT-6 Luna": (0.10, 0.50), "Gemini 3.8 Flash": (0.75, 3.75)}
-MIX = {"Claude Haiku 5.5": 0.4, "GPT-6 Luna": 0.3, "Gemini 3.8 Flash": 0.3}
+THINK = {"Claude Haiku 5.5": 400, "GPT-6 Luna": 400, "Gemini 3.5 Flash-Lite": 400}
+PRICE = {"Claude Haiku 5.5": (0.10, 0.50), "GPT-6 Luna": (0.10, 0.50), "Gemini 3.5 Flash-Lite": (0.30, 2.50)}
+MIX = {"Claude Haiku 5.5": 0.4, "GPT-6 Luna": 0.3, "Gemini 3.5 Flash-Lite": 0.3}
 
 def avg_input(materials=MATERIALS, mean_conv=MEAN_CONV):
     base = SYSTEM + ARM + QUESTION + CODE + USER + materials
@@ -47,8 +47,8 @@ if __name__ == "__main__":
         c = per_message(m, inp); print(f"  {m:17s} in {inp:.0f} out {REPLY+THINK[m]}  ${c:.5f}  ₹{c*USD_INR:.3f}")
     blend = sum(w * per_message(m, inp) for m, w in MIX.items())
     print(f"  Blended 40/30/30   ${blend:.5f}  ₹{blend*USD_INR:.3f}")
-    for label, mats in [("Today (assignment and PYQ chats)", 0), ("With a study mode that adds 2,000 tokens of slides", 2000)]:
-        i = avg_input(mats); b = sum(w * per_message(m, i) for m, w in MIX.items()); g = per_message("Gemini 3.8 Flash", i)
+    for label, mats in [("Assignment chats only", 0), ("Study mode (1,500 tokens of the open page)", 1500)]:
+        i = avg_input(mats); b = sum(w * per_message(m, i) for m, w in MIX.items()); g = per_message("Gemini 3.5 Flash-Lite", i)
         print(f"\n{label}: input {i:.0f} tokens, ₹{b*USD_INR:.3f}/msg blended")
         for wk in (30, 60, 120):
             msgs = STUDENTS * wk * EQ_WEEKS

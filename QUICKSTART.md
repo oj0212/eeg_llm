@@ -64,6 +64,7 @@ Without a key, both still work against the stand-in model, which follows the sam
 
 ## Things worth testing
 
+- **Study mode:** as a student, open Lecture 2 or the mid-sem PYQs from the course page. The slides are on the left and the AI on the right; it reads the page you are on. Select text on a slide and click "Ask AI about this".
 - **Search:** press Ctrl+K (Cmd+K on a Mac) anywhere.
 - **Theme:** click your name at the bottom left for light, dark or system.
 - **Code:** in Lab 1, run Python, try `input()` with the stdin box, and an infinite loop (it stops after 10 seconds).
