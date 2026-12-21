@@ -4,34 +4,30 @@ Estimate for **one 6-month semester, 60 students**, prices checked in December 2
 
 ## Bottom line
 
-| Usage | AI messages (semester) | AI bill (OpenRouter, incl. fees) | Google Cloud (Firebase, incl. 18% GST) | **Total** |
-|---|---|---|---|---|
-| Light: 10 messages per student per week | 10,800 | ≈ ₹2,000 ($21) | ≈ ₹2,000 ($21) | **≈ ₹4,000** |
-| **Expected: 25 per student per week** | 27,000 | ≈ ₹5,000 ($53) | ≈ ₹2,200 ($23) | **≈ ₹7,200** |
-| Heavy: 60 per student per week, longer chats | 64,800 | ≈ ₹16,800 ($176) | ≈ ₹2,700 ($28) | **≈ ₹19,500** |
+This assumes the platform is the students' **main place to study the course**, PYQs included, all semester. An earlier version of this page assumed 25 messages a week in short chats and was too low by two to four times.
 
-Plan a budget of **₹12,000** for the semester and set alerts at 50% and 90%. The AI bill is most of it; Firebase stays mostly inside its free tier at this class size.
+| Usage (messages per student in a normal teaching week) | Messages in the semester | AI bill | Google Cloud | **Total** | Per student | If everyone picks Gemini |
+|---|---|---|---|---|---|---|
+| Moderate: 30 (the measured rate of an AI tutor built into a 309-student course) | 53,100 | ≈ ₹15,900 | ≈ ₹2,400 | **≈ ₹18,300** | ₹305 | ≈ ₹43,800 |
+| **Main study tool: 60** | 106,200 | ≈ ₹31,800 | ≈ ₹2,700 | **≈ ₹34,600** | ₹577 | ≈ ₹85,700 |
+| Very heavy: 120 | 212,400 | ≈ ₹63,700 | ≈ ₹3,500 | **≈ ₹67,200** | ₹1,120 | ≈ ₹1,69,400 |
 
-## How the AI bill is worked out
+Plan a budget of **₹45,000** for the semester, with alerts at 50% and 90%, and watch the first three weeks: they show which row you are on.
 
-Models (December 2026; see and test them on the **AI models** page): Claude Haiku 5.5, GPT-6 Luna and Gemini 3.8 Flash. Prices per million tokens on OpenRouter (input / output): Claude Haiku 5.5 $0.10 / $0.50; GPT-6 Luna $0.10 / $0.50; Gemini 3.8 Flash $0.75 / $3.75. OpenRouter adds a 5.5% fee when credits are bought; an Indian card adds roughly 4% (forex markup and GST on it).
+The editable model with every formula is the "AI cost model" Sheet; `docs/cost_model.py` computes the same numbers.
 
-The earlier defaults are being retired: OpenAI shuts GPT-4o mini down on 14 January 2027, so the platform no longer uses it.
+## How it is worked out
 
-An average message carries about 2,500 input tokens (system prompt and question, recent chat history, and the student's code on coding questions) and returns 350 to 450 tokens. All three models also "think" before answering, billed as output; the platform asks for low effort and hides the thinking, about 300 tokens a message.
+- **Semester shape:** 26 weeks: 15 teaching weeks at the normal rate, 2 weeks before mid-sem at twice it, 3 weeks before compre at three times, and 6 weeks of exams and breaks at a quarter. That is 29.5 normal weeks.
+- **Tokens per message:** every message re-sends the instructions, the question, the student's code (on coding questions) and the chat so far, up to 24,000 characters (about 6,300 tokens). With conversations of 7 messages on average, that averages about **4,200 input tokens** per message. Answers average 550 tokens, plus 400 to 600 hidden "thinking" tokens billed as output.
+- **Prices** per million tokens on OpenRouter (input / output): Claude Haiku 5.5 $0.10 / $0.50; GPT-6 Luna $0.10 / $0.50; Gemini 3.8 Flash $0.75 / $3.75. That is ₹0.085 a message on Claude or GPT and ₹0.71 on Gemini; ₹0.27 blended at 40% Claude, 30% GPT, 30% Gemini. OpenRouter adds 5.5% on credit purchases and an Indian card about 4%.
+- **Gemini is about 78% of the bill** at a 30% share. Which model students pick matters as much as how much they use it.
 
-| Model | Cost per message |
-|---|---|
-| Gemini 3.8 Flash | ₹0.43 |
-| Claude Haiku 5.5 | ₹0.06 |
-| GPT-6 Luna | ₹0.05 |
-| Mix used above (40% Claude, 30% GPT, 30% Gemini) | ₹0.17 |
+**The daily cap blocks the busiest students before compre.** Each student is capped at 200,000 tokens a day. A student at three times the class average needs about 400,000 a day before compre in the "main study tool" case. Raise the cap for the course (500,000 covers it) and rely on the budget alerts instead.
 
-Gemini 3.8 Flash costs about seven times the other two. If every student picked Gemini, the expected case rises to about ₹12,700 for AI. If budget matters more than matching the three vendors' quality tiers, `google/gemini-3.5-flash-lite` ($0.30 / $2.50) is cheaper; change it on the AI models page.
+**Mask checks.** One run (3 models, 2 arms) costs about ₹35.
 
-**Mask checks.** One run of the mask check (3 models, 2 arms, judged by a Sonnet-class model) costs about ₹35. Run it before activating an experiment and after any change to models or arm instructions.
-
-**Hard ceiling.** Each student is capped at 200,000 tokens a day (changeable per course, assignment or question). Even if all 60 students hit the cap on Gemini on the same day, that day costs about ₹1,600. Lower the cap for labs if you want a tighter guarantee.
+**Ways to cut the bill:** a cheaper Gemini (`google/gemini-3.5-flash-lite`, $0.30 / $2.50) on the AI models page; prompt caching, which bills re-sent history at a fraction of the price (automatic on Gemini and GPT, needs a change for Claude); keeping less history per message.
 
 ## Google Cloud (Firebase)
 
