@@ -52,14 +52,10 @@ test("a published material notifies students and opens for them", async () => {
   await bell.click();
   await shot(ravi!, "08-student-notification");
   await ravi!.getByRole("link", { name: /Week 1 slides/ }).first().click();
-  // By title: Safari also has Firebase Auth's hidden iframe on the page.
-  const frame = ravi!.locator('iframe[title="Week 1 slides"]');
-  await expect(frame).toBeVisible();
-  const src = (await frame.getAttribute("src"))!;
-  expect(src, "the viewer should load the file from Storage").toMatch(/^https?:\/\/[^/]+\/v0\/b\//);
-  const res = await ravi!.request.get(src.split("#")[0]!);
-  expect(res.status()).toBe(200);
-  expect((await res.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  // The material opens in study mode: drawn from Storage by pdf.js, with the AI beside it.
+  await expect(ravi!.getByLabel("Page 1", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(ravi!.getByText("of 1", { exact: true })).toBeVisible();
+  await expect(ravi!.getByRole("region", { name: "AI assistant" })).toBeVisible();
 });
 
 test("a lab-code assignment opens only with the code shown in the lab", async () => {

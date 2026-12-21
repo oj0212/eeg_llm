@@ -82,7 +82,9 @@ export const SYSTEM_DEFAULTS: ResolvedPermissions = {
   llmEnabled: "allow",
   llmModels: ["claude", "gpt", "gemini"],
   llmMaxTurns: 40,
-  llmMaxTokensPerDay: 200_000,
+  // A student using the platform as their main study tool needs about 5 lakh tokens on a busy
+  // day before exams (docs/COSTS.md); budget alerts, not this cap, guard the total bill.
+  llmMaxTokensPerDay: 600_000,
   llmContextQuestion: "allow",
   llmContextCode: "deny",
   materialsVisible: { mode: "all" },
@@ -246,6 +248,8 @@ export interface ChatTurn {
   permissionSnapshot: ResolvedPermissions | null;
   blockReasons: string[];
   streamStatus: StreamStatus | null;
+  /** In study mode, the page of the material the student had open. */
+  studyPage?: number | null;
   /** Why the provider failed, for staff. Stored privately with the prompt hash and input tokens. */
   providerError?: string | null;
   /** Server time the turn was written. */
@@ -257,7 +261,7 @@ export interface ChatTurn {
 /** Bump this when the consent text changes; everyone is asked again. */
 export const CONSENT_VERSION = "2027-01";
 
-export const MaterialKind = z.enum(["slides", "tut", "lab", "other"]);
+export const MaterialKind = z.enum(["slides", "tut", "lab", "pyq", "other"]);
 export type MaterialKind = z.infer<typeof MaterialKind>;
 
 export const Material = z.object({

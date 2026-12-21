@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { collection, doc, getDoc, getDocs, limit, orderBy, query, startAfter, where, type QueryConstraint, type QueryDocumentSnapshot } from "firebase/firestore";
-import type { ModelKey } from "@platform/shared";
+import { STUDY_ASG_ID, type ModelKey } from "@platform/shared";
 import { db } from "../../firebase";
 import { useAuth } from "../../auth/AuthProvider";
 import { ErrorBanner, PageTitle } from "../../components/Layout";
@@ -28,6 +28,7 @@ export function ChatExplorer() {
   const { can } = useAuth();
   const [assignments, setAssignments] = useState<{ id: string; title: string }[]>([]);
   const [questions, setQuestions] = useState<{ id: string; title: string }[]>([]);
+  const [materials, setMaterials] = useState<{ id: string; title: string }[]>([]);
   const [names, setNames] = useState<Map<string, string>>(new Map());
   const [sessions, setSessions] = useState<SessionRow[]>([]);
   const [cursor, setCursor] = useState<QueryDocumentSnapshot | null>(null);
@@ -42,6 +43,7 @@ export function ChatExplorer() {
 
   useEffect(() => {
     getDocs(collection(db, `courses/${courseId}/assignments`)).then((s) => setAssignments(s.docs.map((d) => ({ id: d.id, title: d.get("title") as string }))));
+    getDocs(collection(db, `courses/${courseId}/materials`)).then((s) => setMaterials(s.docs.map((d) => ({ id: d.id, title: d.get("title") as string }))));
     if (can("view_identities")) {
       getDocs(collection(db, `courses/${courseId}/enrollments`)).then((s) => setNames(new Map(s.docs.map((d) => [d.id, (d.get("name") as string) ?? d.id]))));
     }
@@ -49,6 +51,7 @@ export function ChatExplorer() {
 
   useEffect(() => {
     setQuestions([]);
+    if (asg === STUDY_ASG_ID) return;
     if (asg) getDocs(query(collection(db, `courses/${courseId}/assignments/${asg}/questions`), orderBy("order"))).then((s) => setQuestions(s.docs.map((d, i) => ({ id: d.id, title: (d.get("title") as string) || `Question ${i + 1}` }))));
   }, [courseId, asg]);
 
@@ -87,6 +90,8 @@ export function ChatExplorer() {
     setParams(next, { replace: true });
   };
   const titleOf = (list: { id: string; title: string }[], id: string) => list.find((x) => x.id === id)?.title ?? id;
+  const where_ = (s: SessionRow) => (s.asgId === STUDY_ASG_ID ? `Studying ${titleOf(materials, s.qId)}` : titleOf(assignments, s.asgId));
+  const questionOptions = asg === STUDY_ASG_ID ? materials : questions;
 
   return (
     <div className="space-y-4">
@@ -96,13 +101,14 @@ export function ChatExplorer() {
         <label>Assignment
           <select value={asg} onChange={(e) => set("asg", e.target.value)} className="ml-2 rounded-md border border-slate-300 px-2 py-1">
             <option value="">All</option>
+            <option value={STUDY_ASG_ID}>Study mode (materials)</option>
             {assignments.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}
           </select>
         </label>
-        <label>Question
+        <label>{asg === STUDY_ASG_ID ? "Material" : "Question"}
           <select value={q} disabled={!asg} onChange={(e) => set("q", e.target.value)} className="ml-2 rounded-md border border-slate-300 px-2 py-1">
             <option value="">All</option>
-            {questions.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
+            {questionOptions.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
           </select>
         </label>
         <label>Student
@@ -130,7 +136,7 @@ export function ChatExplorer() {
               <button type="button" onClick={() => setOpen(s)} className={`w-full rounded-md border px-3 py-2 text-left text-sm ${open?.id === s.id ? "border-teal-600 bg-teal-50" : "border-slate-200 bg-surface hover:bg-slate-50"}`}>
                 <span className="block font-medium text-navy-900">{label(s.uid)}</span>
                 <span className="block text-xs text-slate-500">
-                  {titleOf(assignments, s.asgId)} · {MODEL_LABELS[s.modelChosen]} · {s.turnCount} turns · {new Date(s.startedAt).toLocaleString()}
+                  {where_(s)} · {MODEL_LABELS[s.modelChosen]} · {s.turnCount} turns · {new Date(s.startedAt).toLocaleString()}
                 </span>
               </button>
             </li>
@@ -165,6 +171,7 @@ interface TurnRow {
   text: string;
   modelChosen: ModelKey;
   ts: number;
+  studyPage?: number | null;
   tokensOut: number;
   streamStatus: string | null;
   blockReasons: string[];
@@ -186,7 +193,14 @@ function SessionView({ courseId, session, label, keyword, seesArms }: { courseId
     getDocs(query(collection(db, `chatSessions/${session.id}/turns`), orderBy("ts"))).then((s) => setTurns(s.docs.map((d) => ({ ...(d.data() as Omit<TurnRow, "id">), id: d.id }))));
     if (seesArms) {
       getDoc(doc(db, `chatSessionsPrivate/${session.id}`))
-        .then((d) => setArm((d.get("armId") as string | null | undefined) ?? null))
+        .then(async (d) => {
+          const armId = (d.get("armId") as string | null | undefined) ?? null;
+          const expId = (d.get("expId") as string | null | undefined) ?? null;
+          if (!armId || !expId) return setArm(null);
+          const exp = await getDoc(doc(db, `experiments/${expId}`));
+          const arms = (exp.get("config.arms") as { id: string; label: string }[] | undefined) ?? [];
+          setArm(arms.find((a) => a.id === armId)?.label ?? armId);
+        })
         .catch(() => setArm(null));
       getDocs(collection(db, `chatSessionsPrivate/${session.id}/turns`))
         .then((s) => setHidden(new Map(s.docs.map((d) => [d.id, d.data() as HiddenTurn]))))
@@ -218,7 +232,10 @@ function SessionView({ courseId, session, label, keyword, seesArms }: { courseId
             return t.role === "blocked" ? (
               <p key={t.id} className="rounded-md bg-brick-50 px-3 py-2 text-xs text-brick-600">Blocked ({t.blockReasons.join(", ")}): {t.text}</p>
             ) : t.role === "user" ? (
-              <div key={t.id} className={`rounded-lg px-3 py-2 text-sm whitespace-pre-wrap ${hit ? "bg-amber-100" : "bg-navy-50"}`}>{t.text}</div>
+              <div key={t.id} className={`rounded-lg px-3 py-2 text-sm whitespace-pre-wrap ${hit ? "bg-amber-100" : "bg-navy-50"}`}>
+                {t.studyPage ? <span className="mb-1 block text-xs text-slate-500">On page {t.studyPage}</span> : null}
+                {t.text}
+              </div>
             ) : (
               <div key={t.id} className={hit ? "rounded-md bg-amber-50 p-2" : ""}>
                 <p className="mb-1 text-xs text-teal-600">

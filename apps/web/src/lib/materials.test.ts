@@ -16,6 +16,7 @@ describe("groupMaterials", () => {
     const groups = groupMaterials([m({ id: "a", kind: "lab" }), m({ id: "b", kind: "slides" })]);
     expect(groups.map((g) => g.kind)).toEqual(["slides", "lab"]);
     expect(groups[0]!.label).toBe("Lecture slides");
+    expect(groupMaterials([m({ id: "p", kind: "pyq" }), m({ id: "o", kind: "other" })]).map((g) => g.label)).toEqual(["Previous year questions", "Other"]);
   });
   it("sorts by week, then order, then title, with no week last", () => {
     const groups = groupMaterials([

@@ -24,6 +24,7 @@ import type { Extension, Material, PermissionOverrides } from "@platform/shared"
 import { clientIp } from "./lib/request.js";
 import { z } from "zod";
 import { readUrl } from "./lib/urls.js";
+import { materialText } from "./materialText.js";
 import { db, now, storage } from "./lib/firebase.js";
 import { parseInput, requireCaller } from "./lib/callable.js";
 import {
@@ -52,8 +53,13 @@ async function writeNotifications(items: NotificationDoc[]): Promise<void> {
 export const onMaterialWritten = onDocumentWritten("courses/{courseId}/materials/{materialId}", async (event) => {
   const before = event.data?.before.data() as (Material & { kind: string }) | undefined;
   const after = event.data?.after.data() as (Material & { kind: string }) | undefined;
-  if (!after || !becamePublished(before, after)) return;
+  if (!after) return;
   const { courseId, materialId } = event.params;
+  // Read the file's text ahead of the first study question, so that one is not slow.
+  if (after.status === "published" && (after.storagePath !== before?.storagePath || becamePublished(before, after))) {
+    await materialText(courseId, materialId, after.storagePath).catch(() => undefined);
+  }
+  if (!becamePublished(before, after)) return;
   const enrollments = await studentEnrollments(courseId);
   await writeNotifications(materialNotifications(courseId, materialId, after, enrollments, now()));
   await event.data!.after.ref.update({ publishedAt: now() });
@@ -157,5 +163,5 @@ export const getMaterialUrl = onCall(async (request) => {
     expiresAt: now() + 10 * 60 * 1000,
     disposition: downloadable ? `attachment; filename="${fileName}"` : "inline",
   });
-  return { url, downloadable, title: material.title };
+  return { url, downloadable, title: material.title, fileType: fileName.toLowerCase().split(".").pop() ?? "" };
 });

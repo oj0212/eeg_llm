@@ -89,6 +89,7 @@ beforeEach(async () => {
     await setDoc(doc(db, "chatSessionsPrivate/c1/turns/t1"), { tokensIn: 900, systemPromptHash: "abc" });
     await setDoc(doc(db, "experiments/e1"), { name: "Socratic" });
     await setDoc(doc(db, "experiments/e1/checks/k1"), { summary: [] });
+    await setDoc(doc(db, "materialText/ca__m1"), { pages: ["slide text"] });
     await setDoc(doc(db, "config/ai"), { models: { claude: "anthropic/x", gpt: "openai/x", gemini: "google/x" } });
     await setDoc(doc(db, "systemPrompts/p1"), { text: "secret" });
     await setDoc(doc(db, "auditLog/x1"), { action: "export" });
@@ -242,6 +243,11 @@ describe("logs and research data are server-only", () => {
     await assertFails(getDoc(doc(student(), "experiments/e1/checks/k1")));
     await assertSucceeds(getDoc(doc(ta(), "experiments/e1/checks/k1")));
     await assertFails(getDoc(doc(ta(without("manage_experiments")), "experiments/e1/checks/k1")));
+  });
+  it("keeps extracted material text server-only", async () => {
+    await assertFails(getDoc(doc(student(), "materialText/ca__m1")));
+    await assertFails(getDoc(doc(admin(), "materialText/ca__m1")));
+    await assertFails(setDoc(doc(student(), "materialText/ca__m1"), { pages: [] }));
   });
   it("keeps the AI model configuration server-only", async () => {
     await assertFails(getDoc(doc(student(), "config/ai")));

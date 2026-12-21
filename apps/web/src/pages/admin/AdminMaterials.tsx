@@ -106,6 +106,7 @@ export function AdminMaterials() {
         </label>
         <label className="text-sm sm:col-span-2">File (PDF or PPTX, under 100 MB)
           <input required type="file" accept=".pdf,.pptx" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="mt-1 block w-full text-sm" />
+          <span className="mt-1 block text-xs text-slate-500">PDF works best: students read it beside the AI, which sees the page they are on. PowerPoint files are download-only, though the AI can still read their slides. Scanned PDFs have no text for the AI.</span>
         </label>
         <fieldset className="text-sm sm:col-span-2">
           <legend className="mb-1">When</legend>

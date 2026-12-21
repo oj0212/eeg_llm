@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { collection, getDocs, query, where } from "firebase/firestore";
-import { ARM_TEMPLATES, MODEL_KEYS, type ModelKey } from "@platform/shared";
+import { ARM_TEMPLATES, MODEL_KEYS, STUDY_ASG_ID, type ModelKey } from "@platform/shared";
 import { db } from "../../firebase";
 import { ErrorBanner, PageTitle } from "../../components/Layout";
 import { MODEL_LABELS } from "../../components/ChatPanel";
@@ -121,7 +121,7 @@ export function ExperimentsPage() {
             )}
           </div>
           <p className="text-sm text-slate-600">
-            Models: {r.config.targetModels.map((m) => MODEL_LABELS[m]).join(", ")} · Assignments: {r.config.assignments.length ? r.config.assignments.map((a) => assignments.find((x) => x.id === a)?.title ?? a).join(", ") : "all"} · Stratified by {r.config.stratifyBy} · Seed {r.config.seed}
+            Models: {r.config.targetModels.map((m) => MODEL_LABELS[m]).join(", ")} · Assignments: {r.config.assignments.length ? r.config.assignments.map((a) => (a === STUDY_ASG_ID ? "Study mode" : (assignments.find((x) => x.id === a)?.title ?? a))).join(", ") : "all, and study mode"} · {r.config.stratifyBy === "section" ? "Balanced within each section" : "Balanced across the class"} · Seed {r.config.seed}
             {Object.keys(r.config.crossover).length > 0 && " · Crossover"}
           </p>
           {r.allocatedAt && r.rostered !== undefined && (r.participants ?? 0) < r.rostered && (
@@ -186,9 +186,9 @@ function ExperimentEditor({ initial, assignments, busy, onSave, onCancel }: { in
         </div>
       </fieldset>
       <fieldset>
-        <legend className="mb-1">Assignments (none ticked = all) and crossover offset</legend>
+        <legend className="mb-1">Assignments (none ticked = all, study mode included) and crossover offset</legend>
         <div className="space-y-1">
-          {assignments.map((a) => (
+          {[...assignments, { id: STUDY_ASG_ID, title: "Study mode (AI beside course materials)" }].map((a) => (
             <div key={a.id} className="flex items-center gap-3">
               <label className="flex min-w-60 items-center gap-2">
                 <input type="checkbox" checked={c.assignments.includes(a.id)} onChange={(e) => setC({ ...c, assignments: e.target.checked ? [...c.assignments, a.id] : c.assignments.filter((x) => x !== a.id) })} />

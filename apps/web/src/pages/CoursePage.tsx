@@ -7,6 +7,7 @@ import { friendlyError } from "../lib/errors";
 import { groupMaterials, type MaterialRow } from "../lib/materials";
 import { formatDue } from "../lib/drafts";
 import { Skeleton } from "../components/Skeleton";
+import { IconSparkle } from "../components/Icons";
 
 export function CoursePage() {
   const { courseId = "" } = useParams();
@@ -73,6 +74,7 @@ export function CoursePage() {
           </ul>
         </section>
       )}
+      {groups.length > 0 && <p className="-mt-2 mb-4 text-sm text-slate-500">Open any material to study it with the AI beside it. It reads the page you are on.</p>}
       <div className="space-y-8">
         {groups.map((g) => (
           <section key={g.kind}>
@@ -82,7 +84,10 @@ export function CoursePage() {
                 <li key={m.id}>
                   <Link to={`/courses/${courseId}/materials/${m.id}`} className="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-slate-50">
                     <span className="text-sm font-medium">{m.title}</span>
-                    {m.week !== undefined && <span className="text-xs text-slate-500">Week {m.week}</span>}
+                    <span className="flex shrink-0 items-center gap-3">
+                      {m.week !== undefined && <span className="text-xs text-slate-500">Week {m.week}</span>}
+                      <span className="flex items-center gap-1 text-xs font-medium text-teal-600"><IconSparkle width={13} height={13} />Study with AI</span>
+                    </span>
                   </Link>
                 </li>
               ))}

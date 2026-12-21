@@ -55,7 +55,7 @@ test("the professor checks the AI models and that the Socratic mask holds", asyn
   // Every simulated Lab 1 chat is in an arm, which only staff who manage experiments can see.
   await prof.goto("/admin/courses/ca/chats");
   await prof.getByRole("button", { name: /Aarav Sharma/ }).first().click();
-  await expect(prof.getByText(/^Arm: (control|socratic)$/)).toBeVisible();
+  await expect(prof.getByText(/^Arm: (Normal|Socratic)$/)).toBeVisible();
 
   await prof.goto("/admin/courses/ca/experiments");
   const exp = prof.getByRole("main").locator("section").filter({ hasText: "Socratic pilot (Lab 1)" });
@@ -114,6 +114,26 @@ test("a student sees materials, released quiz grades and gets AI help", async ({
     await student.goto("/courses/ca");
     await shot(student, "demo-11-student-course-dark");
   }
+});
+
+test("a student studies the lecture slides with the AI beside them", async ({ browser }) => {
+  const student = await as(browser, "Kabir Singh");
+  await student.goto("/courses/ca");
+  await expect(student.getByRole("heading", { name: "Previous year questions" })).toBeVisible();
+  await student.getByRole("main").getByRole("link", { name: /Lecture 2: Pipelining/ }).click();
+  await expect(student.getByText("of 4", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await student.getByLabel("Page", { exact: true }).fill("3");
+  await student.getByLabel("Page", { exact: true }).press("Enter");
+  await expect(student.getByText("Page 3 of 4")).toBeVisible({ timeout: 15_000 });
+  await student.getByRole("button", { name: "Explain this page simply" }).click();
+  await expect(student.getByText(/On page 3, the key line is "Data hazards: read after write \(RAW\)"/)).toBeVisible({ timeout: 60_000 });
+  await shot(student, "demo-15-study-mode");
+
+  const prof = await as(browser, "Prof. S. R. Gandhi");
+  await prof.goto("/admin/courses/ca/chats?asg=_study");
+  await prof.getByRole("button", { name: /Kabir Singh/ }).first().click();
+  await expect(prof.getByText("On page 3").first()).toBeVisible();
+  await expect(prof.getByText(/Studying Lecture 2: Pipelining/).first()).toBeVisible();
 });
 
 test("the TA signs in with teaching tools", async ({ browser }) => {

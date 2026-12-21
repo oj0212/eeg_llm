@@ -1,84 +1,60 @@
-"""Six-month cost model for the CNDL course platform, 60 students. All prices USD."""
-USD_INR = 95.0                  # mid-market, Dec 2026
-OPENROUTER_FEE = 0.055          # on credit top-ups (card)
-CARD_FX = 0.04                  # Indian card forex markup + GST on it, approx
-GST = 0.18                      # on Google Cloud invoices in India
-
-PRICES = {  # per 1M tokens (input, output), OpenRouter list price, Dec 2026 (check the AI models page)
-    "Claude Haiku 5.5": (0.10, 0.50),
-    "GPT-6 Luna": (0.10, 0.50),
-    "Gemini 3.8 Flash": (0.75, 3.75),
-}
-# Average tokens per AI message, across a conversation (history grows, code context on coding questions).
-# All three think before answering; the platform asks for low effort, ~300 hidden tokens billed as output.
-THINK = 300
-TOKENS = {
-    "Claude Haiku 5.5": {"in": 2500, "out": 450 + THINK},
-    "GPT-6 Luna": {"in": 2500, "out": 350 + THINK},
-    "Gemini 3.8 Flash": {"in": 2500, "out": 400 + THINK},
-}
-MIX = {"Claude Haiku 5.5": 0.40, "GPT-6 Luna": 0.30, "Gemini 3.8 Flash": 0.30}
-
+"""Semester AI cost, 60 students, platform used as the main study tool for one course."""
+import math
+USD_INR = 95.0
+OR_FEE = 0.055          # OpenRouter fee on credit purchases (card)
+CARD = 0.041            # Indian card forex markup ~3.5% + 18% GST on it
 STUDENTS = 60
-ACTIVE_WEEKS = 18               # teaching weeks with labs/assignments in a 6-month semester
-SCENARIOS = {"Light": 10, "Expected": 25, "Heavy": 60}   # AI messages per student per active week
-HEAVY_TOKEN_FACTOR = 1.4        # heavy users also have longer chats
 
-def per_message(model, factor=1.0):
-    pin, pout = PRICES[model]
-    t = TOKENS[model]
-    return (t["in"] * factor * pin + t["out"] * factor * pout) / 1e6
+# --- Semester shape: 26 calendar weeks, multipliers on a "normal teaching week"
+WEEKS = [("Teaching weeks", 15, 1.0), ("Before mid-sem", 2, 2.0), ("Before compre", 3, 3.0), ("Exams, breaks, after compre", 6, 0.25)]
+EQ_WEEKS = sum(n * m for _, n, m in WEEKS)
 
-def blended(factor=1.0, mix=MIX):
-    return sum(w * per_message(m, factor) for m, w in mix.items())
+# --- Tokens: how the platform builds each request (functions/src/logic/prompt.ts)
+SYSTEM = 250            # instructions + confidentiality line
+ARM = 150               # Socratic policy for half the class (300 x 50%) + reminder
+QUESTION = 250          # the assignment question text
+CODE = 0.4 * 700        # 40% of messages on coding questions, ~700-token programs
+USER = 150              # student's message: short questions mixed with pasted PYQs
+REPLY = 550             # visible answer (explanations of PYQs run long)
+HISTORY_CAP = 6300      # 24,000 characters of history kept, about 6,300 tokens
+MATERIALS = 1500        # study mode: the page on screen and its neighbours
+MEAN_CONV = 7           # messages per conversation (measured 5.6 in a 309-student course)
+THINK = {"Claude Haiku 5.5": 400, "GPT-6 Luna": 400, "Gemini 3.5 Flash-Lite": 400}
+PRICE = {"Claude Haiku 5.5": (0.10, 0.50), "GPT-6 Luna": (0.10, 0.50), "Gemini 3.5 Flash-Lite": (0.30, 2.50)}
+MIX = {"Claude Haiku 5.5": 0.4, "GPT-6 Luna": 0.3, "Gemini 3.5 Flash-Lite": 0.3}
 
-print("Cost per AI message:")
-for m in PRICES:
-    print(f"  {m:18s} ${per_message(m):.5f}  (₹{per_message(m)*USD_INR:.2f})")
-print(f"  {'Blended mix':18s} ${blended():.5f}  (₹{blended()*USD_INR:.2f})\n")
+def avg_input(materials=MATERIALS, mean_conv=MEAN_CONV):
+    base = SYSTEM + ARM + QUESTION + CODE + USER + materials
+    per_turn = USER + REPLY
+    # geometric conversation lengths with this mean; average over all messages
+    p = 1 / mean_conv
+    tot_msgs = tot_in = 0.0
+    for L in range(1, 200):
+        w = p * (1 - p) ** (L - 1)
+        for k in range(1, L + 1):
+            tot_msgs += w; tot_in += w * (base + min(per_turn * (k - 1), HISTORY_CAP))
+    return tot_in / tot_msgs
 
-def google_cloud(msgs):
-    # Firestore/Functions/Hosting mostly inside the free tier at this size; see notes.
-    firestore = 4 + msgs / 30000 * 2
-    functions = 2 + msgs / 30000 * 1.5
-    hosting_storage = 3
-    artifact_registry = 6          # function images kept between deploys, ~$1/month
-    backups = 1.5                  # Firestore managed daily backups + PITR, ~1 GB database
-    base = firestore + functions + hosting_storage + artifact_registry + backups
-    return base * (1 + GST)
+def per_message(model, inp):
+    pi, po = PRICE[model]
+    return (inp * pi + (REPLY + THINK[model]) * po) / 1e6
 
-rows = []
-for name, per_week in SCENARIOS.items():
-    msgs = STUDENTS * per_week * ACTIVE_WEEKS
-    factor = HEAVY_TOKEN_FACTOR if name == "Heavy" else 1.0
-    api = msgs * blended(factor)
-    api_paid = api * (1 + OPENROUTER_FEE) * (1 + CARD_FX)
-    gc = google_cloud(msgs)
-    total = api_paid + gc
-    rows.append((name, msgs, api, api_paid, gc, total))
-    print(f"{name:9s} {per_week:3d} msg/student/week -> {msgs:6d} messages")
-    print(f"          AI list ${api:7.2f} | AI paid (fee+fx) ${api_paid:7.2f} | Google Cloud ${gc:6.2f} | TOTAL ${total:7.2f} = ₹{total*USD_INR:,.0f}  (₹{total*USD_INR/STUDENTS:,.0f}/student)")
-
-# Everyone picks the priciest model
-msgs = STUDENTS * SCENARIOS["Expected"] * ACTIVE_WEEKS
-allc = msgs * per_message("Gemini 3.8 Flash") * (1 + OPENROUTER_FEE) * (1 + CARD_FX)
-print(f"\nExpected usage but everyone uses Gemini (the priciest): AI ${allc:.2f} = ₹{allc*USD_INR:,.0f}")
-
-# Hard ceiling from the platform's own limit: 200k tokens per student per day
-cap_tokens = STUDENTS * 200_000
-t = TOKENS["Gemini 3.8 Flash"]; in_share = t["in"] / (t["in"] + t["out"])
-cap_cost_day = cap_tokens * (in_share * 0.75 + (1 - in_share) * 3.75) / 1e6
-print(f"Ceiling if all 60 students hit the 200k daily token cap on Gemini: ${cap_cost_day:.0f}/day = ₹{cap_cost_day*USD_INR:,.0f}/day")
-
-# One mask check: 3 models x 2 arms x 8 tutor calls + 42 judge calls on a Sonnet-class model (~$3/$15)
-tutor = 3 * 2 * 8 * blended()
-judge = 42 * (1500 * 3 + 150 * 15) / 1e6
-print(f"One mask check (3 models, 2 arms): ~${tutor + judge:.2f} = ₹{(tutor + judge) * USD_INR:,.0f}")
-
-# What the export-based nightly backup would cost instead of managed backups
-docs_avg = 750_000; nights = 180; read_price = 0.06 / 100_000
-print(f"Nightly full export instead of managed backups: ~${docs_avg*nights*read_price:.0f} over the semester")
-
-# min instance left on all semester
-idle = 182*24*3600 * (0.0000025 + 0.25*0.0000025)
-print(f"Chat min-instance left on 24/7 all semester: ~${idle:.0f}")
+if __name__ == "__main__":
+    inp = avg_input()
+    print(f"Equivalent normal weeks per semester: {EQ_WEEKS}")
+    print(f"Average input tokens per message: {inp:.0f}  (base {SYSTEM+ARM+QUESTION+CODE+USER:.0f} + history)")
+    for m in PRICE:
+        c = per_message(m, inp); print(f"  {m:17s} in {inp:.0f} out {REPLY+THINK[m]}  ${c:.5f}  ₹{c*USD_INR:.3f}")
+    blend = sum(w * per_message(m, inp) for m, w in MIX.items())
+    print(f"  Blended 40/30/30   ${blend:.5f}  ₹{blend*USD_INR:.3f}")
+    for label, mats in [("Assignment chats only", 0), ("Study mode (1,500 tokens of the open page)", 1500)]:
+        i = avg_input(mats); b = sum(w * per_message(m, i) for m, w in MIX.items()); g = per_message("Gemini 3.5 Flash-Lite", i)
+        print(f"\n{label}: input {i:.0f} tokens, ₹{b*USD_INR:.3f}/msg blended")
+        for wk in (30, 60, 120):
+            msgs = STUDENTS * wk * EQ_WEEKS
+            ai = msgs * b * (1 + OR_FEE) * (1 + CARD); allg = msgs * g * (1 + OR_FEE) * (1 + CARD)
+            print(f"  {wk:3d}/wk: {msgs:8,.0f} msgs  AI ₹{ai*USD_INR:9,.0f}  (${ai:7.0f})  per student ₹{ai*USD_INR/STUDENTS:6,.0f}  | all-Gemini ₹{allg*USD_INR:9,.0f}")
+    # Peak day load for daily cap
+    for wk in (30, 60, 120):
+        day = wk * 3.0 / 7 * 3   # compre week, a heavy student at 3x the class mean
+        print(f"heavy student, compre week, class mean {wk}/wk: {day:.0f} msgs/day x {inp+REPLY+500:.0f} = {day*(inp+REPLY+500):,.0f} tokens/day")

@@ -4,6 +4,8 @@ import { createRequire } from "node:module";
 const require = createRequire(new URL("../../functions/package.json", import.meta.url));
 const { getApps, initializeApp } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
+const { getStorage } = require("firebase-admin/storage");
+import { slidesPdf } from "../demo/pdf.mjs";
 
 export const PROF = { email: "prof@pilani.bits-pilani.ac.in", name: "Prof. Test" };
 export const STUDENT = { email: "f20230001@pilani.bits-pilani.ac.in", name: "Asha Student" };
@@ -11,7 +13,7 @@ export const COURSE = { id: "ca", title: "Computer Architecture" };
 
 export async function seed() {
   if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error("Refusing to seed: FIRESTORE_EMULATOR_HOST is not set.");
-  if (getApps().length === 0) initializeApp({ projectId: "demo-platform" });
+  if (getApps().length === 0) initializeApp({ projectId: "demo-platform", storageBucket: "demo-platform.appspot.com" });
   const db = getFirestore();
   const t = Date.now();
   const H = 3600_000;
@@ -29,4 +31,14 @@ export async function seed() {
   batch.set(db.doc(a2), { title: "Lab 2: Caches", status: "published", window: { availableFrom: t - H, dueAt: t + 3 * H }, permissions: { accessMode: "lab_code" }, maxSubmissions: null, createdAt: t, updatedAt: t });
   batch.set(db.doc(`${a2}/questions/q1`), { type: "paragraph", title: "Hit rate", prompt: "What is a cache hit rate?", points: 2, order: 0, permissions: {} });
   await batch.commit();
+
+  // A three-page lecture for study mode.
+  const storagePath = `courses/${COURSE.id}/materials/lec3/lec3.pdf`;
+  const pages = [
+    ["Caches keep recently used data close to the CPU", "Hit: found in the cache. Miss: fetched from memory"],
+    ["Direct-mapped: each block has one place", "Index bits choose the line, tag bits check it"],
+    ["Write-back caches write to memory only on eviction", "A dirty bit marks changed lines"],
+  ];
+  await getStorage().bucket().file(storagePath).save(slidesPdf("Lecture 3: Caches", pages), { contentType: "application/pdf" });
+  await db.doc(`courses/${COURSE.id}/materials/lec3`).set({ title: "Lecture 3: Caches", kind: "slides", week: 3, storagePath, status: "published", order: 0 });
 }

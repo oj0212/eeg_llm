@@ -1,0 +1,8 @@
+[
+  {
+    "origin": ["https://YOUR-PROJECT.web.app", "https://YOUR-PROJECT.firebaseapp.com"],
+    "method": ["GET", "HEAD"],
+    "responseHeader": ["Content-Type", "Content-Length", "Content-Range", "Accept-Ranges"],
+    "maxAgeSeconds": 3600
+  }
+]

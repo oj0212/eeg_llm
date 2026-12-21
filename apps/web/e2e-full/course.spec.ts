@@ -151,6 +151,30 @@ test("student sees released grades", async () => {
   await shot(student, "07-student-grades");
 });
 
+test("student studies a lecture with the AI reading the page on screen", async () => {
+  await student.goto("/courses/ca");
+  await student.getByRole("main").getByRole("link", { name: /Lecture 3: Caches/ }).click();
+  const pageBox = student.getByLabel("Page", { exact: true });
+  await expect(pageBox).toHaveValue("1");
+  await expect(student.getByText("of 3", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(student.getByLabel("Page 1", { exact: true })).toBeVisible();
+  await student.getByRole("button", { name: "Next page" }).click();
+  await expect(pageBox).toHaveValue("2", { timeout: 15_000 });
+  await expect(student.getByText("Page 2 of 3")).toBeVisible();
+  await student.getByLabel("Message").fill("What does this mean?");
+  await student.getByLabel("Message").press("Enter");
+  await expect(student.getByText(/On page 2, the key line is "Direct-mapped: each block has one place"/)).toBeVisible({ timeout: 60_000 });
+  await shot(student, "18-study-mode");
+
+  // Selecting text on a slide offers to ask about it.
+  const span = student.locator('[data-page="3"] .textLayer span').filter({ hasText: "dirty bit" }).first();
+  await expect(span).toBeAttached({ timeout: 30_000 });
+  await span.selectText();
+  await student.locator('[aria-label^="Lecture 3: Caches, page"]').dispatchEvent("mouseup");
+  await student.getByRole("button", { name: "Ask AI about this" }).click();
+  await expect(student.getByLabel("Message")).toHaveValue(/^On page 3: ".*dirty bit.*"\n\nCan you explain this\?$/);
+});
+
 test("no uncaught errors in either browser", () => {
   expect(pageErrors).toEqual([]);
 });

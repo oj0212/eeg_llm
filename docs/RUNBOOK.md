@@ -120,6 +120,7 @@ Set a lifecycle rule on the bucket that matches the retention policy (identifiab
 - [ ] Load test passed at 1.2x the class size.
 - [ ] Roster imported; one student and one TA test account in the roster.
 - [ ] TAs given only the powers they need on the Staff page.
+- [ ] Storage CORS set from `infra/storage-cors.json` (README step 4), then open a PDF as a student: the page counter follows scrolling. If it shows the browser's own viewer instead, CORS is not set.
 - [ ] **AI models** page: all three models answer with the production key. Check OpenRouter's and the vendors' deprecation pages for retirements during the term (GPT-4o mini, the earlier default, shuts down 14 Jan 2027).
 - [ ] Every experiment: **Test > Run mask check** shows "Holds" on each masked arm for each model before you activate it, and again after changing models or arm instructions. Keep the saved result with the study records.
 - [ ] Consent notice text approved by the ethics committee; `CONSENT_VERSION` matches it.

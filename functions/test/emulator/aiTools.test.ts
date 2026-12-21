@@ -70,7 +70,7 @@ describe("AI models", () => {
   it("saves models only from the right vendor, uses them for chats, and resets", async () => {
     await expect(call(fns.setAiModels, ADMIN, { models: { ...DEFAULT_MODEL_MAP, gpt: "anthropic/claude-haiku-5.5" } })).rejects.toThrow(/GPT must be a model id starting with openai\//);
     await expect(call(fns.setAiModels, TA, { models: DEFAULT_MODEL_MAP })).rejects.toThrow(/not_allowed/);
-    const chosen = { ...DEFAULT_MODEL_MAP, gemini: "google/gemini-3.5-flash-lite" };
+    const chosen = { ...DEFAULT_MODEL_MAP, gemini: "google/gemini-3.8-flash" };
     await call(fns.setAiModels, ADMIN, { models: chosen });
     clearModelCache();
     expect(await currentModels()).toEqual({ models: chosen, custom: true });

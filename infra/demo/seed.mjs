@@ -1,7 +1,7 @@
 // Writes the demo course, roster, materials and assignments into the emulators.
 import { createRequire } from "node:module";
 import { COURSE, MATERIALS, STAFF, STUDENTS, assignments } from "./data.mjs";
-import { textPdf } from "./pdf.mjs";
+import { slidesPdf, textPdf } from "./pdf.mjs";
 
 const require = createRequire(new URL("../../functions/package.json", import.meta.url));
 const { getApps, initializeApp } = require("firebase-admin/app");
@@ -44,7 +44,7 @@ export async function seed(t = Date.now()) {
 
   for (const [i, m] of MATERIALS.entries()) {
     const storagePath = `courses/${COURSE.id}/materials/${m.id}/${m.id}.pdf`;
-    await bucket.file(storagePath).save(textPdf(m.title, m.lines), { contentType: "application/pdf" });
-    await db.doc(`courses/${COURSE.id}/materials/${m.id}`).set({ title: m.title, kind: m.kind, week: m.week, storagePath, status: "published", order: i });
+    await bucket.file(storagePath).save(m.pages ? slidesPdf(m.title, m.pages) : textPdf(m.title, m.lines), { contentType: "application/pdf" });
+    await db.doc(`courses/${COURSE.id}/materials/${m.id}`).set({ title: m.title, kind: m.kind, ...(m.week ? { week: m.week } : {}), storagePath, status: "published", order: i });
   }
 }

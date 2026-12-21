@@ -16,6 +16,7 @@ export default defineConfig({
         "src/network.ts": { statements: 100, branches: 100, functions: 100, lines: 100 },
         "src/powers.ts": { statements: 100, branches: 100, functions: 100, lines: 100 },
         "src/editorEvents.ts": { statements: 100, branches: 100, functions: 100, lines: 100 },
+        "src/study.ts": { statements: 100, branches: 100, functions: 100, lines: 100 },
       },
     },
   },
