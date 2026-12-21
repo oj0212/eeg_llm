@@ -28,6 +28,7 @@ To roll back, check out the previous tag and deploy it. Firestore data is forwar
 - Open a published practice assignment: type code, run it, ask each model one question, submit.
 - As staff: the chat appears in the chat explorer with the code replay; grade it; release; the student sees the grade.
 - Admin home shows no integrity warning (`ops/integrity.lastOk` is true).
+- AI models page: **Test models** answers on all three.
 
 ## Secrets and parameters
 
@@ -35,7 +36,8 @@ To roll back, check out the previous tag and deploy it. Firestore data is forwar
 |---|---|---|
 | `OPENROUTER_API_KEY` | secret | Model calls. Rotate: set a new version, redeploy `chat`, delete the old key in OpenRouter. |
 | `PSEUDONYM_SALT` | secret | Makes research pseudonyms. **Never change it mid-study** or pseudonyms stop matching across exports. Store a copy offline. |
-| `MODEL_MAP` | param | JSON mapping `claude`/`gpt`/`gemini` to OpenRouter model ids. Change to switch a model without code changes. |
+| `MODEL_MAP` | param | JSON mapping `claude`/`gpt`/`gemini` to OpenRouter model ids, used until an admin saves models on the **AI models** page (stored in `config/ai`, which then wins). |
+| `JUDGE_MODEL` | param | Model that grades replies in the mask check (default `anthropic/claude-sonnet-5.5`). If it fails, the Claude choice's model judges instead. |
 | `OPENROUTER_BASE_URL` | param | Point at the mock server for load tests. |
 | `CHAT_MIN_INSTANCES` | param | Set to 1 or 2 during lab hours to avoid cold starts; 0 otherwise. |
 | `ALLOWED_EMAIL_DOMAINS` | param | Student email domains allowed to sign in. |
@@ -118,6 +120,8 @@ Set a lifecycle rule on the bucket that matches the retention policy (identifiab
 - [ ] Load test passed at 1.2x the class size.
 - [ ] Roster imported; one student and one TA test account in the roster.
 - [ ] TAs given only the powers they need on the Staff page.
+- [ ] **AI models** page: all three models answer with the production key. Check OpenRouter's and the vendors' deprecation pages for retirements during the term (GPT-4o mini, the earlier default, shuts down 14 Jan 2027).
+- [ ] Every experiment: **Test > Run mask check** shows "Holds" on each masked arm for each model before you activate it, and again after changing models or arm instructions. Keep the saved result with the study records.
 - [ ] Consent notice text approved by the ethics committee; `CONSENT_VERSION` matches it.
 - [ ] A practice assignment (no grades) in week 1, so problems surface when nothing is at stake.
 - [ ] `CHAT_MIN_INSTANCES` raised during lab hours.
