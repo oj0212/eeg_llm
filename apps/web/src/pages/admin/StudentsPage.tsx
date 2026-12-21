@@ -55,7 +55,7 @@ export function StudentsPage() {
   if (!can("view_identities")) return <p className="text-sm text-slate-600">Seeing the student list needs the "see student names" power.</p>;
   return (
     <div className="space-y-4">
-      <PageTitle title="Students" subtitle={`${students?.length ?? "…"} enrolled in ${courseId}`} />
+      <PageTitle title="Students" subtitle={students ? `${students.length} ${students.length === 1 ? "student has" : "students have"} signed in. Pick one to see their work, grades and AI use.` : "Loading students…"} />
       <ErrorBanner message={error} />
       <div className="grid gap-4 lg:grid-cols-[20rem_1fr]">
         <div>

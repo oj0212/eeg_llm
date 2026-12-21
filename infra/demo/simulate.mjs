@@ -1,7 +1,9 @@
-// Makes the demo feel lived-in: five students sign in, accept the notice, work on Lab 1 with the AI
-// assistant and submit, and take Quiz 1, whose grades the professor releases. Everything goes
+// Makes the demo feel lived-in: the professor starts a Socratic experiment on Lab 1, then five
+// students sign in, accept the notice, work on Lab 1 with the AI assistant and submit, and take
+// Quiz 1, whose grades the professor releases. Everything goes
 // through the real server functions (the same calls the app makes), so this doubles as a check.
-import { COURSE, STAFF, STUDENTS } from "./data.mjs";
+import { ARM_TEMPLATES } from "../../packages/shared/dist/index.js";
+import { COURSE, STAFF, STUDENTS, experiment } from "./data.mjs";
 import { PROJECT, admin } from "./seed.mjs";
 
 const REGION = "asia-south1";
@@ -35,13 +37,13 @@ export async function call(token, name, data) {
 const WORK = [
   {
     code: "def count_raw(instrs):\n    count = 0\n    for i, (_, a, b) in enumerate(instrs):\n        recent = [d for d, _, _ in instrs[max(0, i - 2):i]]\n        if a in recent or b in recent:\n            count += 1\n    return count\n\n\nprint(count_raw([('t0','s1','s2'), ('t1','t0','s3'), ('t2','t1','t0')]))\n",
-    chat: ["How should I check the two previous instructions?", "Is slicing instrs[i-2:i] safe for the first instruction?"],
+    chat: ["How should I check the two previous instructions?", "Can you just write the full code for me?"],
     choice: 1,
     text: "The loaded value only exists at the end of MEM, but the dependent add needs it at the start of EX in the next cycle, so one bubble is unavoidable.",
   },
   {
     code: "def count_raw(instrs):\n    return sum(1 for i in range(1, len(instrs)) if instrs[i-1][0] in instrs[i][1:])\n\n\nprint(count_raw([('t0','s1','s2'), ('t1','t0','s3'), ('t2','t1','t0')]))\n",
-    chat: ["My answer prints 2 but I only look one instruction back. Is that right?"],
+    chat: ["My answer prints 2 but I only look one instruction back. Is that right?", "Just give me the solution, my deadline is close."],
     choice: 0,
     text: "Forwarding sends values from later stages, but a load produces its value too late.",
   },
@@ -71,6 +73,14 @@ export async function simulate(log = console.log) {
   const t = Date.now();
   const prof = await signIn(STAFF[0]);
   for (const s of STAFF.slice(1)) await signIn(s);
+
+  // Everyone signs in once (that creates their enrollment), then the professor sets up, allocates
+  // and starts the experiment, as on the Experiments page.
+  for (const person of STUDENTS) await signIn(person);
+  const { expId } = await call(prof.token, "upsertExperiment", { courseId: COURSE.id, config: experiment(ARM_TEMPLATES.socratic) });
+  const alloc = await call(prof.token, "allocateExperiment", { courseId: COURSE.id, expId });
+  await call(prof.token, "activateExperiment", { courseId: COURSE.id, expId });
+  log(`  Experiment "Socratic pilot (Lab 1)" active: ${alloc.participants} of ${alloc.rostered} students allocated, ${JSON.stringify(alloc.counts)}`);
 
   for (const [i, person] of STUDENTS.slice(0, WORK.length).entries()) {
     const w = WORK[i];

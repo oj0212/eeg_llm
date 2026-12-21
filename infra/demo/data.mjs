@@ -97,3 +97,24 @@ export function assignments(t) {
     },
   ];
 }
+
+/**
+ * A live experiment in the demo: on Lab 1, half the class (seeded, balanced) gets a Socratic
+ * tutor on every model, the other half normal behaviour. Students cannot tell which they have;
+ * staff who manage experiments see the arm on each chat. The instructions are passed in from the
+ * shared package so the demo always uses the real template.
+ */
+export function experiment(socraticInstructions) {
+  return {
+    name: "Socratic pilot (Lab 1)",
+    arms: [
+      { id: "control", label: "Normal", instructions: "" },
+      { id: "socratic", label: "Socratic", instructions: socraticInstructions },
+    ],
+    targetModels: ["claude", "gpt", "gemini"],
+    assignments: ["lab1"],
+    stratifyBy: "none",
+    crossover: {},
+    seed: "demo-2027",
+  };
+}

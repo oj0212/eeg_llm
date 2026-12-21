@@ -141,7 +141,7 @@ describe("handleChat: happy path", () => {
       { type: "delta", text: "A RAW hazard " },
       { type: "delta", text: "is..." },
     ]);
-    expect(prov.calls[0]!.model).toBe("anthropic/claude-haiku-4.5");
+    expect(prov.calls[0]!.model).toBe(DEFAULT_MODEL_MAP.claude);
 
     const [user, assistant] = store.turns.map((t) => t.turn);
     expect(user).toMatchObject({ role: "user", text: "What is a RAW hazard?", uid: "u1", qId: "q1", modelChosen: "claude", streamStatus: null });
@@ -202,6 +202,21 @@ describe("handleChat: happy path", () => {
     const prov = provider(okEvents);
     await handleChat(deps(store, prov).d, "u1", request());
     expect(prov.calls[0]!.messages).toHaveLength(2);
+  });
+
+  it("re-states the arm's policy before the newest message in a continuing chat, and only for arms with one", async () => {
+    const history = [
+      { role: "user" as const, text: "q1" },
+      { role: "assistant" as const, text: "a1" },
+    ];
+    const session = { uid: "u1", courseId: "comp-arch", asgId: "a1", qId: "q1" };
+    const armed = provider(okEvents);
+    await handleChat(deps(new FakeStore(context({ session, history, arm: { armId: "socratic", expId: "e1", instructions: "Guide only." } })), armed).d, "u1", request({ sessionId: "s" }));
+    const roles = armed.calls[0]!.messages.map((m) => m.role);
+    expect(roles).toEqual(["system", "user", "assistant", "system", "user"]);
+    const control = provider(okEvents);
+    await handleChat(deps(new FakeStore(context({ session, history })), control).d, "u1", request({ sessionId: "s" }));
+    expect(control.calls[0]!.messages.map((m) => m.role)).toEqual(["system", "user", "assistant", "user"]);
   });
 
   it("passes the experiment arm to the session and the prompt", async () => {
@@ -324,7 +339,26 @@ describe("handleChat: provider failures still produce a complete record", () => 
       request(),
     );
     expect(r).toMatchObject({ ok: true, text: "partial", streamStatus: "provider_error" });
-    expect(store.turns[1]!.turn).toMatchObject({ role: "assistant", text: "partial", streamStatus: "provider_error" });
+    expect(store.turns[1]!.turn).toMatchObject({ role: "assistant", text: "partial", streamStatus: "provider_error", providerError: "overloaded" });
+  });
+
+  it("records a non-Error thrown by the provider as text", async () => {
+    const store = new FakeStore(context());
+    await handleChat(
+      deps(store, provider(async function* () {
+        yield { type: "delta", text: "x" } as ProviderEvent;
+        throw "socket closed";
+      })).d,
+      "u1",
+      request(),
+    );
+    expect(store.turns[1]!.turn).toMatchObject({ streamStatus: "provider_error", providerError: "socket closed" });
+  });
+
+  it("keeps the provider's reason when the request fails outright, for staff to see", async () => {
+    const store = new FakeStore(context());
+    await handleChat(deps(store, provider([{ type: "error", message: "OpenRouter HTTP 402: Insufficient credits" }])).d, "u1", request());
+    expect(store.turns[1]!.turn).toMatchObject({ streamStatus: "not_started", providerError: "OpenRouter HTTP 402: Insufficient credits" });
   });
 
   it("marks an error before any output as not_started", async () => {

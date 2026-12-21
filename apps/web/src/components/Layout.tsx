@@ -8,7 +8,7 @@ import { NotificationBell } from "./NotificationBell";
 import { ConsentGate } from "./ConsentGate";
 import { AccountMenu } from "./AccountMenu";
 import { CommandPalette, isMac, useCommandHotkey } from "./CommandPalette";
-import { IconBook, IconHome, IconMenu, IconSearch, IconShield, IconSidebar, IconUsers, IconX, Mark } from "./Icons";
+import { IconBook, IconHome, IconMenu, IconSearch, IconShield, IconSidebar, IconSparkle, IconUsers, IconX, Mark } from "./Icons";
 
 const COLLAPSE_KEY = "cndl-sidebar-collapsed";
 
@@ -108,6 +108,7 @@ export function Layout() {
             <div className="space-y-0.5">
               <p className="px-2.5 pb-1 text-xs font-medium text-slate-400">Teaching</p>
               {can("manage_powers") && <NavLink to="/admin/staff" className={item}><IconUsers />Staff</NavLink>}
+              {can("manage_admins") && <NavLink to="/admin/ai-models" className={item}><IconSparkle />AI models</NavLink>}
               {can("manage_admins") && <NavLink to="/admin/audit" className={item}><IconShield />Audit log</NavLink>}
             </div>
           )}

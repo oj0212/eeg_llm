@@ -80,6 +80,30 @@ test("a lab-code assignment opens only with the code shown in the lab", async ()
   await expect(ravi!.getByText("What is a cache hit rate?")).toBeVisible();
 });
 
+test("the AI models page tests models and explains a retired model id", async () => {
+  await prof.goto("/admin/ai-models");
+  await prof.getByRole("button", { name: "Test models" }).click();
+  await expect(prof.getByText(/Answered in/)).toHaveCount(3, { timeout: 60_000 });
+
+  await prof.getByLabel("GPT", { exact: true }).fill("openai/gpt-does-not-exist");
+  await expect(prof.getByText("Not in OpenRouter's current list. Test it before saving.")).toBeVisible();
+  await prof.getByRole("button", { name: "Test models" }).click();
+  await expect(prof.getByText(/does not offer this model id/)).toBeVisible({ timeout: 60_000 });
+
+  await prof.getByLabel("GPT", { exact: true }).fill("anthropic/claude-haiku-5.5");
+  await expect(prof.getByText("Must start with openai/")).toBeVisible();
+  await expect(prof.getByRole("button", { name: "Save" })).toBeDisabled();
+
+  await prof.getByLabel("GPT", { exact: true }).fill("openai/gpt-4o-mini");
+  await prof.getByRole("button", { name: "Save" }).click();
+  await expect(prof.getByText(/Saved\. New chats use these models/)).toBeVisible();
+  await prof.reload();
+  await expect(prof.getByLabel("GPT", { exact: true })).toHaveValue("openai/gpt-4o-mini");
+  prof.once("dialog", (d) => void d.accept());
+  await prof.getByRole("button", { name: "Reset to defaults" }).click();
+  await expect(prof.getByLabel("GPT", { exact: true })).toHaveValue("openai/gpt-6-luna");
+});
+
 test("staff pages render (screenshots only)", async () => {
   test.skip(!process.env.E2E_SHOTS, "only when taking screenshots");
   await prof.goto("/admin/courses/ca/students");

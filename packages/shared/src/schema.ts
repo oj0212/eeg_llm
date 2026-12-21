@@ -222,6 +222,13 @@ export const CHAT_ROLES = ["user", "assistant", "blocked"] as const;
 export type ChatRole = (typeof CHAT_ROLES)[number];
 export type StreamStatus = "complete" | "interrupted" | "provider_error" | "not_started";
 
+/**
+ * Fields of a turn that could reveal a student's experiment arm (the hidden prompt's
+ * fingerprint and length) or are for staff only. Stored in chatSessionsPrivate, which
+ * students and graders cannot read; the student-readable turn omits them.
+ */
+export const PRIVATE_TURN_FIELDS = ["systemPromptHash", "tokensIn", "providerError"] as const;
+
 export interface ChatTurn {
   role: ChatRole;
   text: string;
@@ -239,6 +246,8 @@ export interface ChatTurn {
   permissionSnapshot: ResolvedPermissions | null;
   blockReasons: string[];
   streamStatus: StreamStatus | null;
+  /** Why the provider failed, for staff. Stored privately with the prompt hash and input tokens. */
+  providerError?: string | null;
   /** Server time the turn was written. */
   ts: number;
   /** For assistant turns, the id of the user turn it answers. */

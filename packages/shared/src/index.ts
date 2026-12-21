@@ -7,3 +7,4 @@ export * from "./paths.js";
 export * from "./csv.js";
 export * from "./time.js";
 export * from "./editorEvents.js";
+export * from "./armTemplates.js";

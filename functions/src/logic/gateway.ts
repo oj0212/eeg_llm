@@ -23,7 +23,7 @@ import {
   type StreamStatus,
 } from "@platform/shared";
 import type { ModelMap } from "./models.js";
-import { buildMessages, buildSystemPrompt, estimateTokens, hashPrompt, type ChatMessage, type HistoryTurn } from "./prompt.js";
+import { DEFAULT_HISTORY_LIMITS, POLICY_REMINDER, buildMessages, buildSystemPrompt, estimateTokens, hashPrompt, type ChatMessage, type HistoryTurn } from "./prompt.js";
 import type { ProviderEvent } from "./sse.js";
 
 export const ChatRequest = z.object({
@@ -204,7 +204,13 @@ async function answer(
   });
   const promptHash = hashPrompt(system);
   const providerModelId = deps.models[req.model];
-  const messages = buildMessages(system, req.sessionId ? ctx.history : [], req.message);
+  const messages = buildMessages(
+    system,
+    req.sessionId ? ctx.history : [],
+    req.message,
+    DEFAULT_HISTORY_LIMITS,
+    ctx.arm.instructions ? POLICY_REMINDER : null,
+  );
 
   const userTurnId = await deps.store.writeTurn(sessionId, {
     ...baseTurn,
@@ -226,6 +232,7 @@ async function answer(
   let answeredBy = providerModelId;
   let firstTokenAt: number | null = null;
   let sawAny = false;
+  let providerError: string | null = null;
   try {
     for await (const event of deps.provider.stream(providerModelId, messages, deps.signal)) {
       sawAny = true;
@@ -239,14 +246,17 @@ async function answer(
         answeredBy = event.id;
       } else if (event.type === "error") {
         status = "provider_error";
+        providerError = event.message;
         break;
       }
     }
-  } catch {
+  } catch (err) {
     status = deps.signal.aborted ? "interrupted" : "provider_error";
+    if (!deps.signal.aborted) providerError = err instanceof Error ? err.message : String(err);
   }
   if (status === "complete" && deps.signal.aborted) status = "interrupted";
-  if (status === "provider_error" && !sawAny) status = "not_started";
+  // No answer text at all means the model never started answering, whatever the provider sent.
+  if (status === "provider_error" && (!sawAny || text === "")) status = "not_started";
 
   const tokensIn = usage?.promptTokens ?? estimateTokens(messages.map((m) => m.content).join(""));
   const tokensOut = usage?.completionTokens ?? estimateTokens(text);
@@ -261,6 +271,7 @@ async function answer(
     latencyMs: firstTokenAt === null ? null : firstTokenAt - startedAt,
     blockReasons: [],
     streamStatus: status,
+    providerError,
     // Strictly after the user turn, so history ordered by ts never puts an answer before its question.
     ts: Math.max(deps.now(), startedAt + 1),
     replyTo: userTurnId,

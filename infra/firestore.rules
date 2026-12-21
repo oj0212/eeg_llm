@@ -168,6 +168,11 @@ service cloud.firestore {
     match /chatSessionsPrivate/{sessionId} {
       allow read: if hasPower('manage_experiments');
       allow write: if false;
+      // Prompt fingerprint, input tokens and provider errors: these can reveal the arm.
+      match /turns/{turnId} {
+        allow read: if hasPower('manage_experiments');
+        allow write: if false;
+      }
     }
 
     match /editorEvents/{key}/events/{eventId} {
@@ -179,6 +184,11 @@ service cloud.firestore {
       allow read: if hasPower('manage_experiments');
       allow write: if false;
       match /allocations/{allocId} {
+        allow read: if hasPower('manage_experiments');
+        allow write: if false;
+      }
+      // Saved mask-check results, written by the runMaskCheckFn function only.
+      match /checks/{checkId} {
         allow read: if hasPower('manage_experiments');
         allow write: if false;
       }

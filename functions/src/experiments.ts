@@ -109,9 +109,13 @@ export const allocateExperiment = onCall({ timeoutSeconds: 120 }, async (request
     await batch.commit();
   }
   const counts = balanceTable(participants, allocation, config);
-  await ref.update({ counts, allocatedAt: now(), participants: participants.length });
+  // Enrollments appear when a student first signs in, so compare with the roster: students who
+  // have not signed in yet are placed when they first use the AI (least-filled arm, so still balanced).
+  const roster = await db.collection("roster").where("courseIds", "array-contains", courseId).get();
+  const rostered = roster.docs.filter((d) => d.get("role") === "student" && d.get("active") !== false).length;
+  await ref.update({ counts, allocatedAt: now(), participants: participants.length, rostered });
   await audit(caller.uid, "allocate_experiment", ref.path, { participants: participants.length });
-  return { participants: participants.length, counts };
+  return { participants: participants.length, rostered, counts };
 });
 
 export const activateExperiment = onCall(async (request) => {
