@@ -39,3 +39,20 @@ describe("demo data", () => {
     expect(pdf.trimEnd().endsWith("%%EOF")).toBe(true);
   });
 });
+
+describe("emulator parameters", () => {
+  it("are all set by the demo and the end-to-end setup, so the emulator never stops to ask for one", async () => {
+    const { readFileSync, readdirSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const src = join(__dirname, "../../src");
+    const files = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : e.name.endsWith(".ts") ? [join(dir, e.name)] : []));
+    const params = new Set<string>();
+    for (const f of files(src)) for (const m of readFileSync(f, "utf8").matchAll(/define(?:String|Int|Boolean|Float|List)\(\s*"([A-Z0-9_]+)"/g)) params.add(m[1]!);
+    expect(params.size).toBeGreaterThan(4);
+    for (const setup of ["../../../infra/demo/start.mjs", "../../../infra/e2e/prepare.mjs"]) {
+      const text = readFileSync(join(__dirname, setup), "utf8");
+      for (const p of params) expect(text, `${setup} must set ${p}`).toContain(`${p}=`);
+    }
+  });
+});

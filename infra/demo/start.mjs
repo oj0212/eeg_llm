@@ -30,6 +30,7 @@ writeFileSync(
     'MODEL_MAP={"claude":"anthropic/claude-haiku-5.5","gpt":"openai/gpt-6-luna","gemini":"google/gemini-3.8-flash"}',
     "CHAT_MIN_INSTANCES=0",
     "BACKUP_BUCKET=none",
+    "JUDGE_MODEL=anthropic/claude-sonnet-5.5",
     "",
   ].join("\n"),
 );
