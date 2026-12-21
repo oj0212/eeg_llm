@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { onThemeChange } from "../lib/theme";
 import Editor, { type OnMount } from "@monaco-editor/react";
 import type { Language, PasteRule } from "@platform/shared";
 import "./monacoSetup";
@@ -24,6 +25,8 @@ interface Props {
 /** Monaco with paste interception: external pastes are blocked when the rule says so; every paste is reported. */
 export default function CodeEditor({ value, language, readOnly, pasteRule, onChange, onPaste, onRun }: Props) {
   const host = useRef<HTMLDivElement>(null);
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+  useEffect(() => onThemeChange(setTheme), []);
   const latest = useRef({ pasteRule, onPaste, onRun });
   latest.current = { pasteRule, onPaste, onRun };
 
@@ -47,6 +50,8 @@ export default function CodeEditor({ value, language, readOnly, pasteRule, onCha
   }, []);
 
   const onMount: OnMount = (editor, monaco) => {
+    // Monaco measures character widths once; if IBM Plex Mono arrives later, text and cursor drift apart.
+    document.fonts?.ready.then(() => monaco.editor.remeasureFonts()).catch(() => undefined);
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => latest.current.onRun?.());
   };
 
@@ -55,13 +60,15 @@ export default function CodeEditor({ value, language, readOnly, pasteRule, onCha
       <Editor
         value={value}
         language={MONACO_LANGUAGE[language]}
-        theme="platform-dark"
+        theme={theme === "dark" ? "platform-dark" : "platform-light"}
         onChange={(v) => onChange(v ?? "")}
         onMount={onMount}
         loading={<p className="p-4 text-sm text-slate-400">Loading editor…</p>}
         options={{
           readOnly,
           fontSize: 14,
+          fontFamily: "'IBM Plex Mono', ui-monospace, Menlo, monospace",
+          padding: { top: 12 },
           minimap: { enabled: true },
           scrollBeyondLastLine: false,
           automaticLayout: true,

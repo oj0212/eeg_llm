@@ -20,6 +20,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm install --frozen-lockfile
       - name: Build shared package
         run: pnpm --filter @platform/shared build
@@ -41,6 +45,9 @@ jobs:
         run: |
           pnpm --filter @platform/functions run build
           pnpm --filter @platform/web run build
+      - name: Production bundle has no emulator or test hooks
+        run: |
+          if grep -rlE --include="*.js" "__e2eSignIn|127\.0\.0\.1:9099|prof\.gandhi" apps/web/dist/assets; then echo "emulator code leaked into the production build"; exit 1; fi
 
   browser:
     runs-on: ubuntu-latest
@@ -55,7 +62,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @platform/shared build
       - name: Install Chromium
-        run: pnpm --filter @platform/web exec playwright install --with-deps chromium
+        run: pnpm --filter @platform/web exec playwright install --with-deps chromium firefox webkit
       - name: Workspace browser tests (Monaco, Python, paste handling)
         run: pnpm --filter @platform/web run e2e
       - uses: actions/upload-artifact@v4
@@ -63,3 +70,69 @@ jobs:
         with:
           name: playwright-report
           path: apps/web/test-results
+
+  full-stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm --filter @platform/web exec playwright install --with-deps chromium firefox webkit
+      - name: Full-stack browser tests in Chromium, Firefox and WebKit (real app + emulators + mock model)
+        timeout-minutes: 35
+        run: pnpm test:e2e-full < /dev/null
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-full
+          path: |
+            apps/web/playwright-report-full
+            apps/web/test-results
+            firebase-debug.log
+
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm --filter @platform/web exec playwright install --with-deps chromium
+      - name: pnpm demo works end to end (build, emulators, seed, simulated class, smoke test)
+        timeout-minutes: 20
+        env:
+          E2E_SHOTS: ${{ github.workspace }}/demo-shots
+        run: mkdir -p demo-shots && pnpm demo:smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: demo-screenshots
+          path: demo-shots
+          retention-days: 7

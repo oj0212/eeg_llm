@@ -43,7 +43,7 @@ export function AdminRoster() {
         subtitle={`Course ${courseId}. Only people on the roster can sign in. Columns: email, name, bitsId, section, role (student, ta, admin).`}
       />
       <ErrorBanner message={error} />
-      <form onSubmit={submit} className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
+      <form onSubmit={submit} className="space-y-3 rounded-lg border border-slate-200 bg-surface p-5">
         <label className="block text-sm">Upload CSV
           <input type="file" accept=".csv,text/csv" className="mt-1 block text-sm" onChange={async (e) => setText((await e.target.files?.[0]?.text()) ?? "")} />
         </label>
@@ -61,7 +61,7 @@ export function AdminRoster() {
           <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} />
           Replace: remove people on this course who are not in this list
         </label>
-        <button disabled={busy || preview.length === 0} className="rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        <button disabled={busy || preview.length === 0} className="rounded-md bg-ink hover:bg-ink/85 px-4 py-2 text-sm font-semibold text-canvas disabled:opacity-50">
           {busy ? "Importing…" : "Import roster"}
         </button>
       </form>

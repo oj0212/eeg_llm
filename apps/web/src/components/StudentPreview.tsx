@@ -29,7 +29,7 @@ export function StudentPreview({ assignment, questions, courseDefaults, labNetwo
   }, [when, section, unlocked, inLab, assignment, questions, courseDefaults, labNetworks]);
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-5">
+    <section className="rounded-lg border border-slate-200 bg-surface p-5">
       <h2 className="font-semibold text-navy-900">Preview as student</h2>
       <p className="mt-1 text-sm text-slate-600">Uses the same rules as the server. Change the moment and situation to check what a student would get.</p>
       <div className="mt-4 flex flex-wrap items-end gap-4 text-sm">
@@ -39,7 +39,7 @@ export function StudentPreview({ assignment, questions, courseDefaults, labNetwo
         <label className="flex items-center gap-2"><input type="checkbox" checked={inLab} disabled={labNetworks.length === 0} onChange={(e) => setInLab(e.target.checked)} />On lab network</label>
       </div>
       <table className="mt-4 w-full text-left text-sm">
-        <thead className="text-xs uppercase text-slate-500">
+        <thead className="text-xs font-medium text-slate-500">
           <tr><th className="py-2">Question</th><th>Can work on it</th><th>AI models</th><th>Why not</th></tr>
         </thead>
         <tbody className="divide-y divide-slate-100">

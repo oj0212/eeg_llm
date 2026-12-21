@@ -86,7 +86,7 @@ export function AdminStaff() {
       <ErrorBanner message={error} />
       <ul className="space-y-4">
         {rows.map((r) => (
-          <li key={r.uid} className="rounded-lg border border-slate-200 bg-white p-5">
+          <li key={r.uid} className="rounded-lg border border-slate-200 bg-surface p-5">
             <div className="mb-3 flex flex-wrap items-center gap-3">
               <div className="mr-auto">
                 <p className="font-medium text-navy-900">{r.name}</p>

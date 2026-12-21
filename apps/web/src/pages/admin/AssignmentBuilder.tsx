@@ -103,11 +103,11 @@ export function AssignmentBuilder() {
       <ErrorBanner message={error} />
       {notice && <p className="rounded-md bg-teal-50 px-4 py-2 text-sm text-teal-600">{notice}</p>}
 
-      <form onSubmit={saveSettings} className="space-y-5 rounded-lg border border-slate-200 bg-white p-5">
+      <form onSubmit={saveSettings} className="space-y-5 rounded-lg border border-slate-200 bg-surface p-5">
         <div className="grid gap-4 sm:grid-cols-2">
           {field("title", "Title", "text", { required: true, maxLength: 200 })}
           <label className="text-sm">Status
-            <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as AssignmentForm["status"] })} className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2">
+            <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as AssignmentForm["status"] })} className="mt-1 w-full rounded-md border border-slate-300 bg-surface px-3 py-2">
               <option value="draft">Draft (hidden)</option>
               <option value="scheduled">Scheduled</option>
               <option value="published">Published</option>
@@ -125,7 +125,7 @@ export function AssignmentBuilder() {
         </div>
         <PermissionsEditor value={form.permissions} inheritedFrom={inherited([course.defaults])} onChange={(permissions) => setForm({ ...form, permissions })} materials={materials} levelName="Assignment" />
         <div className="flex justify-end">
-          <button disabled={busy} className="rounded-md bg-teal-600 px-5 py-2 text-sm font-semibold text-white disabled:opacity-50">{creating ? "Create assignment" : "Save settings"}</button>
+          <button disabled={busy} className="rounded-md bg-ink hover:bg-ink/85 px-5 py-2 text-sm font-semibold text-canvas disabled:opacity-50">{creating ? "Create assignment" : "Save settings"}</button>
         </div>
       </form>
 
@@ -133,14 +133,14 @@ export function AssignmentBuilder() {
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold text-navy-900">Questions</h2>
-            {editing === null && <button type="button" onClick={() => setEditing("new")} className="rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white">Add question</button>}
+            {editing === null && <button type="button" onClick={() => setEditing("new")} className="rounded-md bg-ink hover:bg-ink/85 px-4 py-2 text-sm font-semibold text-canvas">Add question</button>}
           </div>
           {questions.map((q, i) =>
             editing !== "new" && editing?.id === q.id ? (
               <QuestionEditor key={q.id} initial={q} order={i} inheritedFrom={inherited([course.defaults, form.permissions])} materials={materials} onSave={(question, c) => saveQuestion(q, question, c)} onCancel={() => setEditing(null)} />
             ) : (
-              <div key={q.id} className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-5 py-3">
-                <span className="text-xs uppercase text-slate-400">{q.type}</span>
+              <div key={q.id} className="flex items-center gap-3 rounded-lg border border-slate-200 bg-surface px-5 py-3">
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">{q.type}</span>
                 <span className="mr-auto truncate text-sm font-medium text-navy-900">{q.title || q.prompt.slice(0, 80)}</span>
                 <span className="text-xs text-slate-500">{q.points} pts</span>
                 {Object.keys(q.permissions).length > 0 && <span className="rounded-full bg-teal-50 px-2 py-0.5 text-xs text-teal-600">{Object.keys(q.permissions).length} overrides</span>}

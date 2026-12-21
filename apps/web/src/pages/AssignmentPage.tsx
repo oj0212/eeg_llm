@@ -5,6 +5,7 @@ import { CONSENT_VERSION, DENY_MESSAGES, paths, type Answer } from "@platform/sh
 import { db } from "../firebase";
 import { useAuth } from "../auth/AuthProvider";
 import { ErrorBanner } from "../components/Layout";
+import { IconChevronLeft } from "../components/Icons";
 import { ChatPanel } from "../components/ChatPanel";
 import { MaterialsPane } from "../components/MaterialsPane";
 import { Workspace } from "../components/Workspace";
@@ -19,6 +20,7 @@ import { friendlyError } from "../lib/errors";
 import { SNAPSHOT_MS, useTelemetry } from "../lib/useTelemetry";
 import { pythonRunner } from "../runner/pythonRunner";
 import { RUNNABLE } from "../editor/languages";
+import { Skeleton } from "../components/Skeleton";
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 
@@ -192,7 +194,7 @@ export function AssignmentPage() {
   }
 
   if (error && !view) return <ErrorBanner message={error} />;
-  if (!view) return <p className="text-sm text-slate-500">Loading…</p>;
+  if (!view) return <Skeleton lines={4} />;
   const a = view.assignment;
   if (a.needsCode) return <CodeEntry courseId={courseId} asgId={asgId} title={a.title} onUnlocked={load} />;
 
@@ -203,11 +205,14 @@ export function AssignmentPage() {
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        <Link to={`/courses/${courseId}`} className="text-sm text-teal-600 hover:underline">Back to course</Link>
-        <h1 className="mr-auto text-xl font-semibold text-navy-900">{a.title}</h1>
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Link to={`/courses/${courseId}`} className="flex items-center gap-1 rounded-lg py-1 pr-2 text-sm text-slate-500 hover:text-ink">
+          <IconChevronLeft width={16} height={16} />
+          Back to course
+        </Link>
+        <h1 className="mr-auto text-lg font-semibold tracking-tight">{a.title}</h1>
         <PhaseBadge phase={a.phase} />
-        <span className="text-sm text-slate-600">Due {formatDue(a.window.dueAt)}</span>
+        <span className="text-sm text-slate-500">Due {formatDue(a.window.dueAt)}</span>
         <span className="text-xs text-slate-500" aria-live="polite">
           {saveState === "saving" ? "Saving…" : saveState === "saved" ? "Draft saved" : saveState === "error" ? "Not saved, retrying on next edit" : ""}
         </span>
@@ -258,8 +263,8 @@ export function AssignmentPage() {
       />
 
       {confirming && (
-        <div role="dialog" aria-modal="true" aria-labelledby="confirm-title" className="fixed inset-0 z-30 flex items-center justify-center bg-navy-900/40 p-6">
-          <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+        <div role="dialog" aria-modal="true" aria-labelledby="confirm-title" className="fixed inset-0 z-30 flex items-center justify-center bg-black/50 p-6">
+          <div className="w-full max-w-md rounded-lg bg-surface p-6 shadow-xl">
             <h2 id="confirm-title" className="font-semibold text-navy-900">Submit this assignment?</h2>
             <p className="mt-2 text-sm text-slate-600">
               You have answered {answeredCount} of {view.questions.length} questions.
@@ -268,7 +273,7 @@ export function AssignmentPage() {
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setConfirming(false)} className="rounded-md border border-slate-300 px-4 py-2 text-sm">Cancel</button>
-              <button type="button" onClick={() => void submit()} className="rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white">Submit</button>
+              <button type="button" onClick={() => void submit()} className="rounded-md bg-ink hover:bg-ink/85 px-4 py-2 text-sm font-semibold text-canvas">Submit</button>
             </div>
           </div>
         </div>
@@ -302,12 +307,12 @@ function CodeEntry({ courseId, asgId, title, onUnlocked }: { courseId: string; a
     }
   }
   return (
-    <form onSubmit={submit} className="mx-auto mt-10 max-w-sm rounded-xl border border-slate-200 bg-white p-6 text-center">
-      <h1 className="font-semibold text-navy-900">{title}</h1>
-      <p className="mt-2 text-sm text-slate-600">Enter the access code shown in the lab.</p>
+    <form onSubmit={submit} className="mx-auto mt-16 max-w-sm rounded-2xl border border-slate-200 bg-surface p-8 text-center shadow-sm">
+      <h1 className="text-lg font-semibold">{title}</h1>
+      <p className="mt-2 text-sm text-slate-500">Enter the access code shown in the lab.</p>
       <input aria-label="Access code" value={code} onChange={(e) => setCode(e.target.value)} autoFocus autoComplete="off" maxLength={20} className="mt-4 w-full rounded-md border border-slate-300 px-3 py-3 text-center font-mono text-2xl tracking-[0.3em] uppercase" />
       {message && <p role="alert" className="mt-3 text-sm text-brick-600">{message}</p>}
-      <button disabled={busy || code.trim() === ""} className="mt-4 w-full rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Unlock</button>
+      <button disabled={busy || code.trim() === ""} className="mt-4 w-full rounded-xl bg-ink hover:bg-ink/85 px-4 py-2.5 text-sm font-semibold text-canvas disabled:opacity-50">Unlock</button>
     </form>
   );
 }

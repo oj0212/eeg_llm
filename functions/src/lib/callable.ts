@@ -24,8 +24,35 @@ export function requireCaller(request: CallableRequest<unknown>): Caller {
   return { uid: request.auth.uid, email: token.email as string | undefined, identity: { role, powers } };
 }
 
+function withoutPath(value: unknown, path: (string | number)[]): unknown {
+  if (path.length === 0 || value === null || typeof value !== "object") return value;
+  const [head, ...rest] = path;
+  if (Array.isArray(value)) return value.map((v, i) => (i === head ? withoutPath(v, rest) : v));
+  const obj = value as Record<string, unknown>;
+  if (rest.length === 0) {
+    const { [head as string]: _removed, ...others } = obj;
+    return others;
+  }
+  return { ...obj, [head as string]: withoutPath(obj[head as string], rest) };
+}
+
+/**
+ * The Firebase client SDK sends `undefined` fields as `null`, so `{ sessionId: undefined }`
+ * arrives as `{ sessionId: null }` and fails an `.optional()` schema. Object fields that are
+ * null where the schema does not accept null are read as absent; nulls the schema accepts
+ * (e.g. `maxSubmissions: null`) are kept.
+ */
 export function parseInput<T extends z.ZodTypeAny>(schema: T, data: unknown): z.infer<T> {
-  const parsed = schema.safeParse(data);
+  let input = data;
+  let parsed = schema.safeParse(input);
+  for (let i = 0; i < 20 && !parsed.success; i++) {
+    const nullIssues = parsed.error.issues.filter(
+      (x) => x.code === "invalid_type" && x.received === "null" && typeof x.path[x.path.length - 1] === "string",
+    );
+    if (nullIssues.length === 0) break;
+    for (const issue of nullIssues) input = withoutPath(input, issue.path);
+    parsed = schema.safeParse(input);
+  }
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     throw new HttpsError("invalid-argument", issue ? `${issue.path.join(".")}: ${issue.message}` : "Invalid input.");

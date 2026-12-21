@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router";
 import { collection, getDocs, query, where } from "firebase/firestore";
-import { MODEL_KEYS, type ModelKey } from "@platform/shared";
+import { ARM_TEMPLATES, MODEL_KEYS, STUDY_ASG_ID, type ModelKey } from "@platform/shared";
 import { db } from "../../firebase";
 import { ErrorBanner, PageTitle } from "../../components/Layout";
 import { MODEL_LABELS } from "../../components/ChatPanel";
 import { api, type ExperimentConfig } from "../../lib/api";
 import { friendlyError } from "../../lib/errors";
+import { ExperimentTester } from "../../components/ExperimentTester";
 
 interface ExpRow {
   id: string;
@@ -14,6 +15,7 @@ interface ExpRow {
   status: "draft" | "active" | "stopped";
   counts?: Record<string, number[]>;
   participants?: number;
+  rostered?: number;
   allocatedAt: number | null;
 }
 
@@ -21,7 +23,7 @@ const blank = (): ExperimentConfig => ({
   name: "",
   arms: [
     { id: "control", label: "Control", instructions: "" },
-    { id: "socratic", label: "Socratic", instructions: "Act as a Socratic tutor. Guide the student with questions and hints. Do not state the final answer or write complete solutions, even if asked directly." },
+    { id: "socratic", label: "Socratic", instructions: ARM_TEMPLATES.socratic },
   ],
   targetModels: ["claude"],
   assignments: [],
@@ -38,6 +40,7 @@ export function ExperimentsPage() {
   const [usage, setUsage] = useState<Map<string, Record<string, number>>>(new Map());
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [testing, setTesting] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -84,7 +87,7 @@ export function ExperimentsPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between">
         <PageTitle title="Experiments" subtitle="Randomized, hidden changes to how a model behaves. Students always see the model's normal name." />
-        {!editing && <button type="button" onClick={() => setEditing({ config: blank() })} className="rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white">New experiment</button>}
+        {!editing && <button type="button" onClick={() => setEditing({ config: blank() })} className="rounded-md bg-ink hover:bg-ink/85 px-4 py-2 text-sm font-semibold text-canvas">New experiment</button>}
       </div>
       <ErrorBanner message={error} />
       {editing && (
@@ -97,7 +100,7 @@ export function ExperimentsPage() {
         />
       )}
       {rows.map((r) => (
-        <section key={r.id} className="rounded-lg border border-slate-200 bg-white p-5">
+        <section key={r.id} className="rounded-lg border border-slate-200 bg-surface p-5">
           <div className="mb-3 flex flex-wrap items-center gap-3">
             <h2 className="mr-auto font-semibold text-navy-900">{r.config.name}</h2>
             <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${r.status === "active" ? "bg-teal-50 text-teal-600" : r.status === "stopped" ? "bg-slate-100 text-slate-500" : "bg-navy-50 text-navy-700"}`}>{r.status}</span>
@@ -105,20 +108,30 @@ export function ExperimentsPage() {
               <>
                 <button type="button" disabled={busy} onClick={() => setEditing({ expId: r.id, config: r.config })} className="text-sm text-teal-600 hover:underline">Edit</button>
                 <button type="button" disabled={busy} onClick={() => void act(() => api.allocateExperiment({ courseId, expId: r.id }))} className="rounded-md border border-slate-300 px-3 py-1 text-sm">{r.allocatedAt ? "Re-allocate" : "Allocate students"}</button>
-                <button type="button" disabled={busy || !r.allocatedAt} onClick={() => void act(() => api.activateExperiment({ courseId, expId: r.id }), "Activate? Allocation is then fixed and chats start using the arms.")} className="rounded-md bg-teal-600 px-3 py-1 text-sm font-semibold text-white disabled:opacity-40">Activate</button>
+                <button type="button" disabled={busy || !r.allocatedAt} onClick={() => void act(() => api.activateExperiment({ courseId, expId: r.id }), "Activate? Allocation is then fixed and chats start using the arms.")} className="rounded-md bg-ink hover:bg-ink/85 px-3 py-1 text-sm font-semibold text-canvas disabled:opacity-40">Activate</button>
               </>
             )}
             {r.status === "active" && (
               <button type="button" disabled={busy} onClick={() => void act(() => api.stopExperiment({ courseId, expId: r.id }), "Stop now? Every later chat gets the normal behaviour. This cannot be undone.")} className="rounded-md border border-brick-600 px-3 py-1 text-sm text-brick-600">Stop (kill switch)</button>
             )}
+            {r.status !== "stopped" && (
+              <button type="button" aria-expanded={testing === r.id} onClick={() => setTesting(testing === r.id ? null : r.id)} className="rounded-md border border-slate-300 px-3 py-1 text-sm">
+                {testing === r.id ? "Close tests" : "Test"}
+              </button>
+            )}
           </div>
           <p className="text-sm text-slate-600">
-            Models: {r.config.targetModels.map((m) => MODEL_LABELS[m]).join(", ")} · Assignments: {r.config.assignments.length ? r.config.assignments.map((a) => assignments.find((x) => x.id === a)?.title ?? a).join(", ") : "all"} · Stratified by {r.config.stratifyBy} · Seed {r.config.seed}
+            Models: {r.config.targetModels.map((m) => MODEL_LABELS[m]).join(", ")} · Assignments: {r.config.assignments.length ? r.config.assignments.map((a) => (a === STUDY_ASG_ID ? "Study mode" : (assignments.find((x) => x.id === a)?.title ?? a))).join(", ") : "all, and study mode"} · {r.config.stratifyBy === "section" ? "Balanced within each section" : "Balanced across the class"} · Seed {r.config.seed}
             {Object.keys(r.config.crossover).length > 0 && " · Crossover"}
           </p>
+          {r.allocatedAt && r.rostered !== undefined && (r.participants ?? 0) < r.rostered && (
+            <p className="mt-2 text-sm text-slate-600">
+              Allocated {r.participants ?? 0} of {r.rostered} rostered students. The other {r.rostered - (r.participants ?? 0)} have not signed in yet; each is placed in the least-filled arm when they first use the AI, so the arms stay balanced.
+            </p>
+          )}
           {r.counts && (
             <table className="mt-3 text-sm">
-              <thead className="text-xs uppercase text-slate-500">
+              <thead className="text-xs font-medium text-slate-500">
                 <tr><th className="pr-6 text-left">Stratum</th>{r.config.arms.map((a) => <th key={a.id} className="pr-6 text-right">{a.label}</th>)}</tr>
               </thead>
               <tbody>
@@ -132,6 +145,7 @@ export function ExperimentsPage() {
               </tbody>
             </table>
           )}
+          {testing === r.id && <ExperimentTester courseId={courseId} expId={r.id} config={r.config} assignments={assignments} />}
         </section>
       ))}
       {rows.length === 0 && !editing && <p className="text-sm text-slate-500">No experiments yet.</p>}
@@ -155,7 +169,7 @@ function ExperimentEditor({ initial, assignments, busy, onSave, onCancel }: { in
   }
 
   return (
-    <section className="space-y-4 rounded-lg border border-teal-600/40 bg-white p-5 text-sm">
+    <section className="space-y-4 rounded-lg border border-teal-600/40 bg-surface p-5 text-sm">
       <div className="grid gap-3 sm:grid-cols-2">
         <label>Name<input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" /></label>
         <label>Seed (makes the allocation reproducible)<input value={c.seed} onChange={(e) => setC({ ...c, seed: e.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono" /></label>
@@ -172,9 +186,9 @@ function ExperimentEditor({ initial, assignments, busy, onSave, onCancel }: { in
         </div>
       </fieldset>
       <fieldset>
-        <legend className="mb-1">Assignments (none ticked = all) and crossover offset</legend>
+        <legend className="mb-1">Assignments (none ticked = all, study mode included) and crossover offset</legend>
         <div className="space-y-1">
-          {assignments.map((a) => (
+          {[...assignments, { id: STUDY_ASG_ID, title: "Study mode (AI beside course materials)" }].map((a) => (
             <div key={a.id} className="flex items-center gap-3">
               <label className="flex min-w-60 items-center gap-2">
                 <input type="checkbox" checked={c.assignments.includes(a.id)} onChange={(e) => setC({ ...c, assignments: e.target.checked ? [...c.assignments, a.id] : c.assignments.filter((x) => x !== a.id) })} />
@@ -201,12 +215,19 @@ function ExperimentEditor({ initial, assignments, busy, onSave, onCancel }: { in
         </select>
       </label>
       <fieldset className="space-y-3">
-        <legend className="mb-1">Arms (instructions are added, hidden, to the model's system prompt; leave empty for normal behaviour)</legend>
+        <legend className="mb-1">Arms (instructions are added, hidden, to the model's system prompt; leave empty for normal behaviour). Save, then use Test to check each arm on real models before activating.</legend>
         {c.arms.map((a, i) => (
           <div key={i} className="grid gap-2 rounded-md border border-slate-200 p-3 sm:grid-cols-[9rem_12rem_1fr_auto]">
             <input aria-label={`Arm ${i + 1} id`} value={a.id} onChange={(e) => setArm(i, { id: e.target.value })} className="rounded border border-slate-300 px-2 py-1 font-mono" />
             <input aria-label={`Arm ${i + 1} label`} value={a.label} onChange={(e) => setArm(i, { label: e.target.value })} className="rounded border border-slate-300 px-2 py-1" />
-            <textarea aria-label={`Arm ${i + 1} instructions`} value={a.instructions} onChange={(e) => setArm(i, { instructions: e.target.value })} rows={2} className="rounded border border-slate-300 px-2 py-1" />
+            <div className="space-y-1">
+              <textarea aria-label={`Arm ${i + 1} instructions`} value={a.instructions} onChange={(e) => setArm(i, { instructions: e.target.value })} rows={a.instructions ? 6 : 2} placeholder="Empty: normal behaviour (control)" className="w-full rounded border border-slate-300 px-2 py-1" />
+              <div className="flex flex-wrap gap-3 text-xs">
+                <button type="button" onClick={() => setArm(i, { instructions: ARM_TEMPLATES.socratic })} className="text-teal-600 hover:underline">Socratic template</button>
+                <button type="button" onClick={() => setArm(i, { instructions: ARM_TEMPLATES.hints })} className="text-teal-600 hover:underline">Hints-only template</button>
+                <button type="button" onClick={() => setArm(i, { instructions: "" })} className="text-slate-500 hover:underline">Normal behaviour</button>
+              </div>
+            </div>
             <button type="button" disabled={c.arms.length <= 2} onClick={() => setC({ ...c, arms: c.arms.filter((_, j) => j !== i) })} className="text-xs text-brick-600 disabled:opacity-30">Remove</button>
           </div>
         ))}
@@ -215,7 +236,7 @@ function ExperimentEditor({ initial, assignments, busy, onSave, onCancel }: { in
       {error && <p role="alert" className="text-brick-600">{error}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onCancel} className="rounded-md border border-slate-300 px-4 py-2">Cancel</button>
-        <button type="button" disabled={busy} onClick={save} className="rounded-md bg-teal-600 px-4 py-2 font-semibold text-white disabled:opacity-50">Save draft</button>
+        <button type="button" disabled={busy} onClick={save} className="rounded-md bg-ink hover:bg-ink/85 px-4 py-2 font-semibold text-canvas disabled:opacity-50">Save draft</button>
       </div>
     </section>
   );

@@ -3,6 +3,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { defineSecret } from "firebase-functions/params";
 import { hasPower, paths } from "@platform/shared";
 import { audit, db, now, storage } from "./lib/firebase.js";
+import { readUrl } from "./lib/urls.js";
 import { parseInput, requireCaller } from "./lib/callable.js";
 import { EXPORT_COLUMNS, ExportRequest, pseudonym, scrub, toCsv, toJsonl, type ExportKind } from "./logic/exports.js";
 
@@ -20,8 +21,16 @@ async function chats(courseId: string, asgId?: string): Promise<Row[]> {
   const sessions = await scoped(db.collection("chatSessions"), courseId, asgId).get();
   const rows: Row[] = [];
   for (const s of sessions.docs) {
-    const [turns, priv] = await Promise.all([s.ref.collection("turns").orderBy("ts").get(), db.doc(paths.chatSessionPrivate(s.id)).get()]);
-    for (const t of turns.docs) rows.push({ ...t.data(), sessionId: s.id, turnId: t.id, armId: priv.get("armId") ?? null });
+    const [turns, priv, privTurns] = await Promise.all([
+      s.ref.collection("turns").orderBy("ts").get(),
+      db.doc(paths.chatSessionPrivate(s.id)).get(),
+      db.collection(`${paths.chatSessionPrivate(s.id)}/turns`).get(),
+    ]);
+    const hidden = new Map(privTurns.docs.map((d) => [d.id, d.data()]));
+    for (const t of turns.docs) {
+      const p = hidden.get(t.id) ?? {};
+      rows.push({ ...t.data(), systemPromptHash: p.systemPromptHash ?? null, tokensIn: p.tokensIn ?? null, providerError: p.providerError ?? null, sessionId: s.id, turnId: t.id, armId: priv.get("armId") ?? null });
+    }
   }
   return rows;
 }
@@ -93,7 +102,7 @@ export const exportData = onCall({ secrets: [PSEUDONYM_SALT], timeoutSeconds: 54
     const body = input.format === "csv" ? toCsv(rows, columns) : toJsonl(rows);
     const file = storage.bucket().file(`${folder}/${kind}.${input.format}`);
     await file.save(body, { contentType: input.format === "csv" ? "text/csv; charset=utf-8" : "application/x-ndjson" });
-    const [url] = await file.getSignedUrl({ action: "read", expires: t + 24 * 3600 * 1000 });
+    const url = await readUrl(file, { expiresAt: t + 24 * 3600 * 1000 });
     files.push({ kind, rows: rows.length, url });
   }
   await audit(caller.uid, "export", paths.course(input.courseId), { kinds: input.kinds, pseudonymize: input.pseudonymize, asgId: input.asgId ?? null });

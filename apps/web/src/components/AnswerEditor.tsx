@@ -30,7 +30,7 @@ export function AnswerEditor({ question: q, answer, disabled, onChange, onPaste,
       <fieldset className="space-y-2" disabled={disabled}>
         <legend className="sr-only">Choose one answer</legend>
         {(q.options ?? []).map((opt, i) => (
-          <label key={i} className={`flex cursor-pointer items-start gap-3 rounded-md border px-4 py-3 text-sm ${answer?.choice === i ? "border-teal-600 bg-teal-50" : "border-slate-200 bg-white"}`}>
+          <label key={i} className={`flex cursor-pointer items-start gap-3 rounded-md border px-4 py-3 text-sm ${answer?.choice === i ? "border-teal-600 bg-teal-50" : "border-slate-200 bg-surface"}`}>
             <input type="radio" name={`q-${q.id}`} checked={answer?.choice === i} onChange={() => onChange({ choice: i })} className="mt-0.5" />
             <span>{opt}</span>
           </label>
@@ -57,7 +57,7 @@ export function AnswerEditor({ question: q, answer, disabled, onChange, onPaste,
             if (blocked) e.preventDefault();
             onPaste({ text, source, blocked });
           }}
-          className="min-h-[14rem] w-full flex-1 resize-none rounded-md border border-slate-300 bg-white px-3 py-2 text-sm leading-relaxed"
+          className="min-h-[14rem] w-full flex-1 resize-none rounded-md border border-slate-300 bg-surface px-3 py-2 text-sm leading-relaxed"
         />
         <p className={`mt-1 text-right text-xs ${over ? "text-brick-600" : "text-slate-500"}`}>
           {words} words{q.maxWords !== null && ` / ${q.maxWords}`}

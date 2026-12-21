@@ -4,6 +4,9 @@ AI-integrated course platform for the Cognition & Neural Dynamics Lab, BITS Pila
 
 The full build plan is the "AI-Integrated Course Platform: Complete Build Plan" doc. This repo follows its phases.
 
+
+**Just want to try it?** See [QUICKSTART.md](QUICKSTART.md): `pnpm install && pnpm demo` runs the whole platform locally with a demo course and accounts.
+
 ## Status
 
 | Phase | State |
@@ -14,7 +17,7 @@ The full build plan is the "AI-Integrated Course Platform: Complete Build Plan" 
 | 3 Workspace | **Built:** resizable workspace, Monaco editor (self-hosted), Python runner (Pyodide in a worker, 10 s timeout), stdin, run limits, paste detection and blocking, editor activity logging with server-side AI-paste matching |
 | 4 Review | **Built:** grading queue and gradebook, grade release, chat explorer with code replay, students and extensions, research exports, audit log |
 | 7 Experiments | **Built:** randomized masked model behaviour with stratified seeded allocation, crossover, late joiners, kill switch |
-| 5 Hardening | In progress |
+| 5 Hardening | **Built:** chat lock, nightly backup and integrity jobs, error boundary with crash reporting, load-test kit, runbook |
 
 ## Repository layout
 
@@ -67,6 +70,15 @@ tests/rules/       Security-rules tests (run on the Firebase emulator)
 
 - **Experiments.** Arms with hidden instructions appended to the system prompt for chosen models and assignments. Students are balanced across arms within each section using a seed (reproducible), with optional crossover offsets per assignment; late joiners go to the least-filled arm of their section. Only one active experiment may cover a given assignment and model. Arms are recorded in `chatSessionsPrivate` (never visible to students) and exported with chats. "Stop" is an instant kill switch.
 
+## What Phase 5 adds
+
+- **One answer at a time per student** (a Firestore lock with a 3-minute expiry), so parallel requests cannot get past turn or token limits.
+- **Nightly jobs:** backups (Firestore's managed daily backups recommended, or a nightly export via `BACKUP_BUCKET`) and a data integrity check that writes `ops/integrity` and logs `INTEGRITY_ISSUES` for alerting.
+- **Crash handling:** an error boundary keeps a broken screen from blanking the app (drafts are safe), and browser errors are reported to the server log as `CLIENT_ERROR`.
+- **Load-test kit** in `infra/load`: a mock model server, a staging seed script, and a k6 lab scenario with pass thresholds.
+- **[Costs](docs/COSTS.md):** a worked estimate for a 60-student semester, with the model to rerun.
+- **[Runbook](docs/RUNBOOK.md):** release, monitoring and alerts, backup and restore, load testing, incident playbooks, pre-semester checklist.
+
 ## Running tests
 
 ```bash
@@ -77,7 +89,10 @@ pnpm test:coverage       # shared package with 100% coverage gates
 pnpm test:rules          # security rules (needs Java 21; downloads the emulator)
 pnpm test:functions      # functions against the emulator
 pnpm --filter @platform/web e2e   # browser tests: Monaco, Python runner, paste handling
+pnpm test:e2e-full       # the whole app in a browser against all emulators and a mock model
 ```
+
+The full-stack suite (`apps/web/e2e-full`) is the closest thing to a real lab: two users sign in through the roster gate; a student consents, runs Python, gets a streamed AI answer, answers every question type and submits; the instructor grades, reads the chat, sets up an experiment and releases grades; a roster import admits a new student; a published PDF notifies and opens; a lab-code assignment stays locked until the projector's code is entered. It runs on every pull request.
 
 ## Local development
 
@@ -96,8 +111,10 @@ pnpm dev                                           # terminal 2
 2. Create Firestore and Storage in **asia-south1**.
 3. Authentication: enable **Google** sign-in, then **upgrade to Identity Platform** (required for blocking functions). Add your hosting domain to authorized domains.
 4. Grant the default compute service account **Service Account Token Creator** on itself (needed for signed material URLs).
+   Then let the study view read PDFs from Storage: put your hosting domains in `infra/storage-cors.json` and run `gcloud storage buckets update gs://<project-id>.appspot.com --cors-file=infra/storage-cors.json` (use your bucket's name if it differs). Without it, materials still open, in the browser's own viewer, and students type the page number themselves.
 5. The student email domain is the `ALLOWED_EMAIL_DOMAINS` parameter (default `pilani.bits-pilani.ac.in`); the deploy prompts for it or reads `functions/.env.<project>`.
-6. Deploy: `firebase deploy --project staging`.
+6. Web app config: in the Firebase console, add a **Web app** to the project and copy its config into `apps/web/.env.staging` (same keys as `.env.example`, with `VITE_USE_EMULATORS=false`). Build it: `pnpm --filter @platform/web build -- --mode staging`. For production use `.env.prod` and `--mode prod`. Hosting serves whatever is in `apps/web/dist`, so always build for the project you are about to deploy.
+   Then deploy: `firebase deploy --project staging`.
 7. In the Auth console, register the blocking functions `beforecreated` and `beforesignedin` (Settings > Blocking functions).
 8. Set the secrets: `firebase functions:secrets:set OPENROUTER_API_KEY --project staging` and `firebase functions:secrets:set PSEUDONYM_SALT --project staging` (any long random string; keep it, or pseudonyms change).
 9. Bootstrap the first admins: `GOOGLE_CLOUD_PROJECT=<id> pnpm seed:admin prof@... "Prof. Name" you@... "Your Name"`.

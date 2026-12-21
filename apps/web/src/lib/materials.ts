@@ -15,10 +15,11 @@ export const KIND_LABELS: Record<MaterialKind, string> = {
   slides: "Lecture slides",
   tut: "Tutorial sheets",
   lab: "Lab sheets",
+  pyq: "Previous year questions",
   other: "Other",
 };
 
-const KIND_ORDER: MaterialKind[] = ["slides", "tut", "lab", "other"];
+const KIND_ORDER: MaterialKind[] = ["slides", "tut", "lab", "pyq", "other"];
 
 /** Groups materials by kind (fixed order), sorted by week, then order, then title. */
 export function groupMaterials(items: readonly MaterialRow[]): { kind: MaterialKind; label: string; items: MaterialRow[] }[] {

@@ -31,8 +31,8 @@ export function AuditLogPage() {
       <PageTitle title="Audit log" subtitle="Who changed what, newest first (last 300 entries)." />
       <ErrorBanner message={error} />
       <input aria-label="Filter" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter by action, target or person" className="w-80 rounded-md border border-slate-300 px-3 py-2 text-sm" />
-      <table className="w-full rounded-lg border border-slate-200 bg-white text-left text-sm">
-        <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+      <table className="w-full rounded-lg border border-slate-200 bg-surface text-left text-sm">
+        <thead className="bg-slate-50 text-xs font-medium text-slate-500">
           <tr><th className="px-3 py-2">When</th><th>Who</th><th>Action</th><th>Target</th><th>Details</th></tr>
         </thead>
         <tbody className="divide-y divide-slate-100">

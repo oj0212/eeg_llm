@@ -1,16 +1,268 @@
 @import "tailwindcss";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
 
-@theme {
-  --color-navy-900: #14213d;
-  --color-navy-700: #1f3a5f;
-  --color-navy-50: #eef2f8;
-  --color-teal-600: #2a7f7f;
-  --color-teal-50: #e8f4f3;
-  --color-brick-600: #a8423a;
-  --color-brick-50: #f8ecea;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+/* `dark:` utilities follow the .dark class that lib/theme.ts puts on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Theme tokens. Components keep using familiar class names (bg-surface, text-slate-600,
+ * bg-teal-600, ...); the values behind them switch between light and dark here, so every
+ * screen follows the theme without per-component dark: variants.
+ */
+:root {
+  color-scheme: light;
+  /* Neutral greys with no tint, like current AI chat apps; one restrained teal for status and focus. */
+  --canvas: #ffffff;
+  --sidebar: #f9f9f9;
+  --surface: #ffffff;
+  --ink: #0d0d0d;
+  --ink-2: #2f3a4a;
+
+  --n-50: #f9f9f9;
+  --n-100: #f3f3f3;
+  --n-200: #e6e6e6;
+  --n-300: #d2d2d2;
+  --n-400: #6b6b6b;
+  --n-500: #5a5a5a;
+  --n-600: #474747;
+  --n-700: #363636;
+  --n-800: #242424;
+  --n-900: #171717;
+  --n-950: #0d0d0d;
+
+  --accent: #0d6e66;
+  --accent-soft: #e5f2f0;
+  --on-accent: #ffffff;
+  --info-soft: #f1f3f6;
+  --danger: #b4372f;
+  --danger-soft: #fdeeec;
+  --on-danger: #ffffff;
+  --warn-50: #fff8e6;
+  --warn-100: #fdefc8;
+  --warn-300: #ecc565;
+  --warn-700: #8f5a05;
+  --warn-800: #774a04;
+  --warn-900: #5b3903;
+
+  --code-bg: #171717;
+  --code-ink: #ececec;
+  --term-bg: #111111;
+  --term-ink: #e3e3e3;
+  --term-err: #ff9a91;
+  --term-note: #f3c969;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.06);
+  --shadow-pop: 0 4px 12px rgb(0 0 0 / 0.08), 0 16px 48px rgb(0 0 0 / 0.12);
 }
 
-body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+.dark {
+  color-scheme: dark;
+  --canvas: #212121;
+  --sidebar: #181818;
+  --surface: #262626;
+  --ink: #ececec;
+  --ink-2: #c9d3e1;
+
+  --n-50: #2a2a2a;
+  --n-100: #303030;
+  --n-200: #3a3a3a;
+  --n-300: #4a4a4a;
+  --n-400: #9d9d9d;
+  --n-500: #b0b0b0;
+  --n-600: #c4c4c4;
+  --n-700: #d4d4d4;
+  --n-800: #e3e3e3;
+  --n-900: #f0f0f0;
+  --n-950: #f7f7f7;
+
+  --accent: #5cc2b7;
+  --accent-soft: #1d3633;
+  --on-accent: #062220;
+  --info-soft: #2c3036;
+  --danger: #f2877d;
+  --danger-soft: #3b2220;
+  --on-danger: #2a0d0b;
+  --warn-50: #2f2814;
+  --warn-100: #3a3015;
+  --warn-300: #6e5722;
+  --warn-700: #efc46a;
+  --warn-800: #f3cf80;
+  --warn-900: #f7dc9c;
+
+  --code-bg: #171717;
+  --code-ink: #ececec;
+  --term-bg: #141414;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.25);
+  --shadow-pop: 0 4px 12px rgb(0 0 0 / 0.4), 0 16px 48px rgb(0 0 0 / 0.45);
+}
+
+@theme inline {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --color-canvas: var(--canvas);
+  --color-sidebar: var(--sidebar);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+
+  --color-slate-50: var(--n-50);
+  --color-slate-100: var(--n-100);
+  --color-slate-200: var(--n-200);
+  --color-slate-300: var(--n-300);
+  --color-slate-400: var(--n-400);
+  --color-slate-500: var(--n-500);
+  --color-slate-600: var(--n-600);
+  --color-slate-700: var(--n-700);
+  --color-slate-800: var(--n-800);
+  --color-slate-900: var(--n-900);
+  --color-slate-950: var(--n-950);
+
+  --color-navy-900: var(--ink);
+  --color-navy-700: var(--ink-2);
+  --color-navy-50: var(--info-soft);
+  --color-teal-600: var(--accent);
+  --color-teal-50: var(--accent-soft);
+  --color-brick-600: var(--danger);
+  --color-brick-50: var(--danger-soft);
+  --color-amber-50: var(--warn-50);
+  --color-amber-100: var(--warn-100);
+  --color-amber-300: var(--warn-300);
+  --color-amber-700: var(--warn-700);
+  --color-amber-800: var(--warn-800);
+  --color-amber-900: var(--warn-900);
+
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.5rem;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-lg: var(--shadow);
+  --shadow-xl: var(--shadow-pop);
+  --animate-pop: pop 140ms ease-out;
+  --animate-rise: rise 180ms ease-out;
+}
+
+html {
+  background: var(--canvas);
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink antialiased;
+    font-feature-settings: "ss02";
+  }
+}
+
+/* Text on a filled accent, ink or danger surface keeps its contrast in both themes. */
+.bg-teal-600.text-white,
+.bg-navy-900.text-white,
+.bg-navy-900 .text-white {
+  color: var(--on-accent);
+}
+:root:not(.dark) .bg-navy-900.text-white,
+:root:not(.dark) .bg-navy-900 .text-white {
+  color: #ffffff;
+}
+.dark .bg-navy-900.text-white,
+.dark .bg-navy-900 .text-white {
+  color: var(--canvas);
+}
+.bg-brick-600.text-white {
+  color: var(--on-danger);
+}
+
+@layer base {
+/* Native controls pick up the theme. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    background-color: var(--surface);
+    color: var(--ink);
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--n-400);
+  }
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"] {
+    accent-color: var(--accent);
+  }
+  
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+.skeleton {
+  border-radius: 0.5rem;
+  background: linear-gradient(90deg, var(--n-100) 25%, var(--n-200) 37%, var(--n-100) 63%) 0 0 / 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+/* The caret at the end of an answer that is still arriving. */
+.streaming > :last-child::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.6;
+  animation: blink 1s steps(2, start) infinite;
+}
+@keyframes blink {
+  to { visibility: hidden; }
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--n-300) transparent;
+}
+
+/* Code shown as text (answers, replays, chat code blocks): dark in both themes. */
+.code-block {
+  background: var(--code-bg);
+  color: var(--code-ink);
+}
+.terminal {
+  background: var(--term-bg);
+  color: var(--term-ink);
+}
+.terminal .stderr {
+  color: var(--term-err);
+}
+.terminal .note {
+  color: var(--term-note);
+}
+.terminal .placeholder {
+  color: #8d97a3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

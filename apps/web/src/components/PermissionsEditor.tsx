@@ -54,7 +54,7 @@ export function PermissionsEditor({ value, inheritedFrom, onChange, materials, l
 
   const p = { ...inheritedFrom, ...value } as ResolvedPermissions;
   const allowDeny = (field: "llmEnabled" | "llmContextQuestion" | "llmContextCode" | "materialsDownload" | "editorRun") => (
-    <select value={p[field]} onChange={(e) => onChange(setOverride(value, field, e.target.value as "allow" | "deny"))} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm">
+    <select value={p[field]} onChange={(e) => onChange(setOverride(value, field, e.target.value as "allow" | "deny"))} className="rounded-md border border-slate-300 bg-surface px-2 py-1 text-sm">
       <option value="allow">Allow</option>
       <option value="deny">Deny</option>
     </select>
@@ -103,7 +103,7 @@ export function PermissionsEditor({ value, inheritedFrom, onChange, materials, l
               const mode = e.target.value as "all" | "none" | "list";
               onChange(setOverride(value, "materialsVisible", mode === "list" ? { mode, ids: [] } : { mode }));
             }}
-            className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm"
+            className="rounded-md border border-slate-300 bg-surface px-2 py-1 text-sm"
           >
             <option value="all">All published</option>
             <option value="none">None</option>
@@ -134,7 +134,7 @@ export function PermissionsEditor({ value, inheritedFrom, onChange, materials, l
       {row("editorMaxRuns", limit("editorMaxRuns"))}
       {row(
         "editorExternalPaste",
-        <select value={p.editorExternalPaste} onChange={(e) => onChange(setOverride(value, "editorExternalPaste", e.target.value as "allow" | "deny" | "log"))} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm">
+        <select value={p.editorExternalPaste} onChange={(e) => onChange(setOverride(value, "editorExternalPaste", e.target.value as "allow" | "deny" | "log"))} className="rounded-md border border-slate-300 bg-surface px-2 py-1 text-sm">
           <option value="allow">Allow</option>
           <option value="log">Allow (flagged in review)</option>
           <option value="deny">Block</option>
@@ -158,7 +158,7 @@ export function PermissionsEditor({ value, inheritedFrom, onChange, materials, l
       )}
       {row(
         "accessMode",
-        <select value={p.accessMode} onChange={(e) => onChange(setOverride(value, "accessMode", e.target.value as ResolvedPermissions["accessMode"]))} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm">
+        <select value={p.accessMode} onChange={(e) => onChange(setOverride(value, "accessMode", e.target.value as ResolvedPermissions["accessMode"]))} className="rounded-md border border-slate-300 bg-surface px-2 py-1 text-sm">
           {ACCESS_MODES.map((m) => (
             <option key={m} value={m}>{ACCESS_MODE_LABELS[m]}</option>
           ))}

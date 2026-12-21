@@ -48,6 +48,8 @@ describe("experiment lifecycle", () => {
     await expect(call(fns.activateExperiment, ADMIN, { courseId: C, expId })).rejects.toThrow(/Allocate/);
     const r = await call(fns.allocateExperiment, ADMIN, { courseId: C, expId });
     expect(r.participants).toBe(12);
+    // Only roster entries count as "rostered"; this test seeds enrollments directly.
+    expect(r.rostered).toBe(0);
     expect(r.counts).toEqual({ P1: [3, 3], P2: [3, 3] });
   });
 

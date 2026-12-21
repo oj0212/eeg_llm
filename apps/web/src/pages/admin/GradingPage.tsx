@@ -6,6 +6,7 @@ import { Markdown } from "../../components/Markdown";
 import { api, type GradingData, type GradingRow } from "../../lib/api";
 import { friendlyError } from "../../lib/errors";
 import { gradeState, gradebookCsv, nextUngraded, parseScore, studentLabel } from "../../lib/grading";
+import { Skeleton } from "../../components/Skeleton";
 
 const STATE_STYLE = {
   ungraded: "bg-slate-100 text-slate-600",
@@ -64,7 +65,7 @@ export function GradingPage() {
     URL.revokeObjectURL(a.href);
   }
 
-  if (!data) return error ? <ErrorBanner message={error} /> : <p className="text-sm text-slate-500">Loading…</p>;
+  if (!data) return error ? <ErrorBanner message={error} /> : <Skeleton lines={3} />;
   const q = data.questions[qIndex];
   const row = data.rows[rowIndex];
   const ungradedCount = q ? data.rows.filter((r) => ["ungraded", "regrade"].includes(gradeState(r, q.id))).length : 0;
@@ -85,7 +86,7 @@ export function GradingPage() {
             (data.assignment.gradesReleasedAt ? (
               <button type="button" onClick={() => void release(false)} className="rounded-md border border-brick-600 px-3 py-1.5 text-sm text-brick-600">Withdraw grades</button>
             ) : (
-              <button type="button" onClick={() => void release(true)} className="rounded-md bg-teal-600 px-3 py-1.5 text-sm font-semibold text-white">Release grades</button>
+              <button type="button" onClick={() => void release(true)} className="rounded-md bg-ink hover:bg-ink/85 px-3 py-1.5 text-sm font-semibold text-canvas">Release grades</button>
             ))}
         </div>
       </div>
@@ -106,7 +107,7 @@ export function GradingPage() {
         <div className="grid gap-4 lg:grid-cols-[16rem_1fr]">
           <aside className="space-y-3">
             <label className="block text-sm">Question
-              <select value={qIndex} onChange={(e) => { setQIndex(Number(e.target.value)); setRowIndex(0); }} className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2 py-1.5">
+              <select value={qIndex} onChange={(e) => { setQIndex(Number(e.target.value)); setRowIndex(0); }} className="mt-1 w-full rounded-md border border-slate-300 bg-surface px-2 py-1.5">
                 {data.questions.map((x, i) => <option key={x.id} value={i}>{i + 1}. {x.title || x.type} ({x.points} pts)</option>)}
               </select>
             </label>
@@ -116,7 +117,7 @@ export function GradingPage() {
                 const s = gradeState(r, q.id);
                 return (
                   <li key={r.uid}>
-                    <button type="button" onClick={() => setRowIndex(i)} className={`flex w-full items-center justify-between rounded-md px-3 py-1.5 text-left text-sm ${i === rowIndex ? "bg-navy-900 text-white" : "bg-white hover:bg-slate-100"}`}>
+                    <button type="button" onClick={() => setRowIndex(i)} className={`flex w-full items-center justify-between rounded-md px-3 py-1.5 text-left text-sm ${i === rowIndex ? "bg-teal-50 font-medium text-ink ring-1 ring-inset ring-teal-600/40" : "bg-surface hover:bg-slate-100"}`}>
                       <span className="truncate">{studentLabel(r, blind)}</span>
                       <span className={`rounded-full px-2 py-0.5 text-xs ${STATE_STYLE[s]}`}>{s}</span>
                     </button>
@@ -171,7 +172,7 @@ function GradeCard({ data, row, qIndex, blind, onSaved }: { data: GradingData; r
   }
 
   return (
-    <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
+    <section className="space-y-4 rounded-lg border border-slate-200 bg-surface p-5">
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <span className="font-semibold text-navy-900">{studentLabel(row, blind)}</span>
         {!blind && row.section && <span className="text-slate-500">{row.section}</span>}
@@ -186,7 +187,7 @@ function GradeCard({ data, row, qIndex, blind, onSaved }: { data: GradingData; r
         <div className="mt-2"><Markdown>{q.prompt}</Markdown></div>
       </details>
       <div>
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-teal-600">Answer</h3>
+        <h3 className="mb-2 text-sm font-semibold text-slate-700">Answer</h3>
         {!answer ? (
           <p className="text-sm text-slate-500">No answer.</p>
         ) : q.type === "mcq" ? (
@@ -198,7 +199,7 @@ function GradeCard({ data, row, qIndex, blind, onSaved }: { data: GradingData; r
             ))}
           </ul>
         ) : q.type === "code" ? (
-          <pre className="max-h-96 overflow-auto rounded-md bg-navy-900 p-3 text-xs text-slate-100">{answer.code ?? ""}</pre>
+          <pre className="max-h-96 overflow-auto rounded-md code-block p-3 font-mono text-xs">{answer.code ?? ""}</pre>
         ) : (
           <p className="whitespace-pre-wrap rounded-md border border-slate-200 p-3 text-sm leading-relaxed">{answer.text}</p>
         )}
@@ -214,7 +215,7 @@ function GradeCard({ data, row, qIndex, blind, onSaved }: { data: GradingData; r
       {existing?.auto && <p className="text-xs text-slate-500">Auto-graded from the answer key. Saving replaces it with your grade.</p>}
       {error && <p role="alert" className="text-sm text-brick-600">{error}</p>}
       <div className="flex justify-end">
-        <button type="button" disabled={busy} onClick={() => void save()} className="rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Save and next</button>
+        <button type="button" disabled={busy} onClick={() => void save()} className="rounded-md bg-ink hover:bg-ink/85 px-4 py-2 text-sm font-semibold text-canvas disabled:opacity-50">Save and next</button>
       </div>
     </section>
   );
@@ -222,9 +223,9 @@ function GradeCard({ data, row, qIndex, blind, onSaved }: { data: GradingData; r
 
 function Gradebook({ data, blind }: { data: GradingData; blind: boolean }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-surface">
       <table className="w-full text-left text-sm">
-        <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+        <thead className="bg-slate-50 text-xs font-medium text-slate-500">
           <tr>
             <th className="px-3 py-2">Student</th>
             {data.questions.map((q, i) => <th key={q.id} className="px-3 py-2 text-right">Q{i + 1}<span className="block normal-case text-slate-400">/{q.points}</span></th>)}

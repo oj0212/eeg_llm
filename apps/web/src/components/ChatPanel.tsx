@@ -6,6 +6,8 @@ import { api, type StudentQuestionView } from "../lib/api";
 import { friendlyError } from "../lib/errors";
 import { clientSessionId } from "../lib/clientSession";
 import { Markdown } from "./Markdown";
+import { IconArrowUp, IconPlus, IconSparkle, IconStop } from "./Icons";
+import { CopyButton } from "./CopyButton";
 
 export const MODEL_LABELS: Record<ModelKey, string> = { claude: "Claude", gpt: "GPT", gemini: "Gemini" };
 
@@ -20,14 +22,24 @@ interface Props {
   uid: string;
   courseId: string;
   asgId: string;
-  question: StudentQuestionView;
+  /** In study mode, a material: id is the material's id. */
+  question: Pick<StudentQuestionView, "id" | "type" | "allowedModels" | "canChat">;
   consentAccepted: boolean;
   getCode?: () => string | undefined;
+  /** Study mode: the page of the material on screen, sent with each message. */
+  getPage?: () => number | undefined;
+  /** Replaces the default heading and suggestions of an empty chat. */
+  emptyTitle?: string;
+  suggestions?: string[];
+  /** Puts text in the message box (e.g. what the student selected on a slide); a new nonce applies it again. */
+  prefill?: { text: string; nonce: number } | null;
+  /** Shown instead of the composer when AI is paused, e.g. during a closed-book quiz. */
+  pausedReason?: string | null;
   /** Skips loading history from Firestore; used by the visual preview harness. */
   initialMessages?: ChatMessage[];
 }
 
-export function ChatPanel({ uid, courseId, asgId, question, consentAccepted, getCode, initialMessages }: Props) {
+export function ChatPanel({ uid, courseId, asgId, question, consentAccepted, getCode, getPage, emptyTitle, suggestions, prefill, pausedReason, initialMessages }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages ?? []);
   const [sessionId, setSessionId] = useState<string | undefined>();
   const [model, setModel] = useState<ModelKey | undefined>(question.allowedModels[0]);
@@ -36,6 +48,20 @@ export function ChatPanel({ uid, courseId, asgId, question, consentAccepted, get
   const [loading, setLoading] = useState(true);
   const abort = useRef<AbortController | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
+  /** A message sent before the previous chat finished loading waits here, so loading cannot overwrite it. */
+  const queued = useRef<string | null>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (!prefill) return;
+    setInput(prefill.text);
+    requestAnimationFrame(() => {
+      const el = box.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    });
+  }, [prefill]);
 
   useEffect(() => {
     if (!question.allowedModels.includes(model as ModelKey)) setModel(question.allowedModels[0]);
@@ -84,15 +110,27 @@ export function ChatPanel({ uid, courseId, asgId, question, consentAccepted, get
     };
   }, [uid, courseId, asgId, question.id, initialMessages]);
 
+  useEffect(() => {
+    if (loading || !queued.current) return;
+    const text = queued.current;
+    queued.current = null;
+    void send(undefined, text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
+
   // Braces matter: newer Chrome returns a Promise from scrollIntoView, which React rejects as an effect cleanup.
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "end" });
   }, [messages]);
 
-  async function send(e: FormEvent) {
-    e.preventDefault();
-    const text = input.trim();
+  async function send(e?: FormEvent, preset?: string) {
+    e?.preventDefault();
+    const text = (preset ?? input).trim();
     if (!text || !model || busy) return;
+    if (loading) {
+      queued.current = text;
+      return;
+    }
     setInput("");
     setBusy(true);
     setMessages((m) => [...m, { role: "user", text, model }, { role: "assistant", text: "", model, streaming: true }]);
@@ -102,9 +140,12 @@ export function ChatPanel({ uid, courseId, asgId, question, consentAccepted, get
       setMessages((m) => (m.length === 0 ? m : [...m.slice(0, -1), fn(m[m.length - 1]!)]));
     try {
       const { stream, data } = await api.chat.stream(
-        { courseId, asgId, qId: question.id, model, message: text, sessionId, code: getCode?.(), clientSessionId: clientSessionId() },
+        { courseId, asgId, qId: question.id, model, message: text, sessionId, code: getCode?.(), page: getPage?.(), clientSessionId: clientSessionId() },
         { signal: controller.signal },
       );
+      // If the stream is stopped (Stop, another question, leaving the page), the SDK also rejects
+      // `data`; observe it now so that rejection is never reported as an uncaught error.
+      data.catch(() => undefined);
       for await (const chunk of stream) {
         if (chunk.type === "session") setSessionId(chunk.sessionId);
         else appendToLast((msg) => ({ ...msg, text: msg.text + chunk.text }));
@@ -139,81 +180,141 @@ export function ChatPanel({ uid, courseId, asgId, question, consentAccepted, get
     return <Shell><p className="p-4 text-sm text-slate-600">AI assistance is not available for this question.</p></Shell>;
   }
 
+  const label = model ? MODEL_LABELS[model] : "AI";
   return (
-    <Shell
-      actions={
-        <>
-          <select aria-label="Model" value={model} onChange={(e) => setModel(e.target.value as ModelKey)} disabled={busy} className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm">
-            {question.allowedModels.map((m) => (
-              <option key={m} value={m}>{MODEL_LABELS[m]}</option>
-            ))}
-          </select>
-          <button
-            type="button"
-            disabled={busy || messages.length === 0}
-            onClick={() => {
-              setSessionId(undefined);
-              setMessages([]);
-            }}
-            className="rounded-md px-2 py-1 text-sm text-teal-600 hover:bg-teal-50 disabled:opacity-40"
-          >
-            New chat
-          </button>
-        </>
-      }
-    >
-      <div className="flex-1 space-y-4 overflow-y-auto p-4" aria-live="polite">
-        {loading && <p className="text-sm text-slate-400">Loading chat…</p>}
-        {!loading && messages.length === 0 && <p className="text-sm text-slate-500">Ask anything about this question. Your chat is recorded.</p>}
-        {messages.map((m, i) =>
-          m.role === "note" ? (
-            <p key={i} className="rounded-md bg-brick-50 px-3 py-2 text-xs text-brick-600">{m.text}</p>
-          ) : m.role === "user" ? (
-            <div key={i} className="ml-8 rounded-lg bg-navy-50 px-3 py-2 text-sm text-navy-900 whitespace-pre-wrap">{m.text}</div>
-          ) : (
-            <div key={i}>
-              <p className="mb-1 text-xs font-medium text-teal-600">{m.model ? MODEL_LABELS[m.model] : "AI"}</p>
-              {m.text ? <Markdown>{m.text}</Markdown> : <p className="text-sm text-slate-400">Thinking…</p>}
-            </div>
-          ),
+    <Shell>
+      <div className="flex-1 overflow-y-auto px-4 py-4" aria-live="polite">
+        {loading && (
+          <div role="status" aria-label="Loading chat" className="space-y-4">
+            <div className="skeleton ml-auto h-9 w-2/3 rounded-2xl" />
+            <div className="skeleton h-20 w-full" />
+          </div>
         )}
+        {!loading && messages.length === 0 && (
+          <div className="flex h-full flex-col items-center justify-center px-2 pb-6 text-center">
+            <span className="mb-3 grid h-10 w-10 place-items-center rounded-full bg-teal-50 text-teal-600"><IconSparkle /></span>
+            <p className="text-base font-medium">{emptyTitle ?? `Ask ${label} about this question`}</p>
+            <p className="mt-1 max-w-xs text-xs text-slate-500">Your conversation is saved and visible to your instructor.</p>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              {(suggestions ?? SUGGESTIONS[question.type === "code" ? "code" : "text"]).map((sug) => (
+                <button
+                  key={sug}
+                  type="button"
+                  disabled={busy || !model}
+                  onClick={() => void send(undefined, sug)}
+                  className="rounded-full border border-slate-200 px-3 py-1.5 text-xs text-slate-600 hover:border-teal-600 hover:text-ink disabled:opacity-50"
+                >
+                  {sug}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="space-y-5">
+          {messages.map((m, i) =>
+            m.role === "note" ? (
+              <p key={i} className="rounded-lg bg-brick-50 px-3 py-2 text-xs text-brick-600">{m.text}</p>
+            ) : m.role === "user" ? (
+              <div key={i} className="flex justify-end">
+                <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-slate-100 px-3.5 py-2 text-sm text-ink">{m.text}</div>
+              </div>
+            ) : (
+              <div key={i} className="flex gap-2.5">
+                <span aria-hidden className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-teal-50 text-teal-600"><IconSparkle width={14} height={14} /></span>
+                <div className="min-w-0 flex-1">
+                  <p className="mb-1 text-xs font-medium text-slate-500">{m.model ? MODEL_LABELS[m.model] : "AI"}</p>
+                  {m.text ? (
+                    <Markdown streaming={busy && i === messages.length - 1}>{m.text}</Markdown>
+                  ) : (
+                    <p className="flex items-center gap-1 py-1 text-sm text-slate-500" aria-label="Thinking">
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400 [animation-delay:-0.3s]" />
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400 [animation-delay:-0.15s]" />
+                      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-slate-400" />
+                    </p>
+                  )}
+                  {m.text && !(busy && i === messages.length - 1) && (
+                    <div className="mt-1 -ml-1.5">
+                      <CopyButton text={m.text} />
+                    </div>
+                  )}
+                </div>
+              </div>
+            ),
+          )}
+        </div>
         <div ref={bottom} />
       </div>
-      <form onSubmit={send} className="border-t border-slate-200 p-3">
-        <textarea
-          aria-label="Message"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              e.currentTarget.form?.requestSubmit();
-            }
-          }}
-          maxLength={8000}
-          rows={3}
-          placeholder="Ask the AI… (Enter to send, Shift+Enter for a new line)"
-          className="w-full resize-none rounded-md border border-slate-300 px-3 py-2 text-sm"
-        />
-        <div className="mt-2 flex justify-end gap-2">
-          {busy && (
-            <button type="button" onClick={() => abort.current?.abort()} className="rounded-md border border-slate-300 px-3 py-1.5 text-sm">
-              Stop
+      {pausedReason ? (
+        <p role="status" className="m-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">{pausedReason}</p>
+      ) : (
+      <form onSubmit={send} className="p-3 pt-1">
+        <div className="rounded-2xl border border-slate-300 bg-surface shadow-sm focus-within:border-teal-600">
+          <textarea
+            ref={box}
+            aria-label="Message"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }
+            }}
+            maxLength={8000}
+            rows={2}
+            placeholder={`Message ${label}…`}
+            className="block max-h-48 min-h-[3.25rem] w-full resize-none rounded-t-2xl bg-transparent px-4 pb-1 pt-3 text-sm outline-none [field-sizing:content] focus-visible:outline-none"
+          />
+          <div className="flex items-center gap-1.5 px-2 pb-2">
+            <select
+              aria-label="Model"
+              value={model}
+              onChange={(e) => setModel(e.target.value as ModelKey)}
+              disabled={busy}
+              className="rounded-full border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:border-slate-300"
+            >
+              {question.allowedModels.map((mk) => (
+                <option key={mk} value={mk}>{MODEL_LABELS[mk]}</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={busy || messages.length === 0}
+              onClick={() => {
+                setSessionId(undefined);
+                setMessages([]);
+              }}
+              className="flex items-center gap-1 rounded-full px-2.5 py-1 text-xs text-slate-500 hover:bg-slate-100 hover:text-ink disabled:opacity-40"
+            >
+              <IconPlus width={14} height={14} />
+              New chat
             </button>
-          )}
-          <button disabled={busy || input.trim() === ""} className="rounded-md bg-teal-600 px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-50">
-            Send
-          </button>
+            {busy ? (
+              <button type="button" aria-label="Stop" title="Stop" onClick={() => abort.current?.abort()} className="ml-auto grid h-8 w-8 place-items-center rounded-full bg-ink text-canvas">
+                <IconStop width={14} height={14} />
+              </button>
+            ) : (
+              <button aria-label="Send" title="Send (Enter)" disabled={input.trim() === "" || !model} className="ml-auto grid h-8 w-8 place-items-center rounded-full bg-ink hover:bg-ink/85 text-canvas disabled:bg-slate-200 disabled:text-slate-400">
+                <IconArrowUp width={16} height={16} />
+              </button>
+            )}
+          </div>
         </div>
+        <p className="mt-1.5 px-2 text-[11px] text-slate-400">Enter to send, Shift+Enter for a new line. AI can be wrong; check its answers.</p>
       </form>
+      )}
     </Shell>
   );
 }
 
-function Shell({ children, actions }: { children: React.ReactNode; actions?: React.ReactNode }) {
+const SUGGESTIONS = {
+  code: ["Explain what the question is asking", "Why does my code fail?", "Give me a hint, not the answer"],
+  text: ["Explain the key idea", "Check my reasoning", "Give me a hint, not the answer"],
+};
+
+function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <section aria-label="AI assistant" className="flex h-full flex-col bg-white">
-      {actions && <header className="flex items-center justify-end gap-2 border-b border-slate-200 px-3 py-1.5">{actions}</header>}
+    <section aria-label="AI assistant" className="flex h-full flex-col bg-surface">
       {children}
     </section>
   );

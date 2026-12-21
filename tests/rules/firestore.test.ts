@@ -86,7 +86,11 @@ beforeEach(async () => {
     await setDoc(doc(db, "chatSessions/c1"), { uid: "stu1", asgId: "a1" });
     await setDoc(doc(db, "chatSessions/c1/turns/t1"), { role: "user", text: "hi" });
     await setDoc(doc(db, "chatSessionsPrivate/c1"), { armId: "socratic" });
+    await setDoc(doc(db, "chatSessionsPrivate/c1/turns/t1"), { tokensIn: 900, systemPromptHash: "abc" });
     await setDoc(doc(db, "experiments/e1"), { name: "Socratic" });
+    await setDoc(doc(db, "experiments/e1/checks/k1"), { summary: [] });
+    await setDoc(doc(db, "materialText/ca__m1"), { pages: ["slide text"] });
+    await setDoc(doc(db, "config/ai"), { models: { claude: "anthropic/x", gpt: "openai/x", gemini: "google/x" } });
     await setDoc(doc(db, "systemPrompts/p1"), { text: "secret" });
     await setDoc(doc(db, "auditLog/x1"), { action: "export" });
     await setDoc(doc(db, "drafts/ca__a1_stu1"), draft("a1"));
@@ -232,6 +236,23 @@ describe("logs and research data are server-only", () => {
     await assertFails(getDoc(doc(student(), "experiments/e1")));
     await assertSucceeds(getDoc(doc(ta(), "chatSessionsPrivate/c1")));
     await assertFails(getDoc(doc(ta(without("manage_experiments")), "chatSessionsPrivate/c1")));
+    await assertFails(getDoc(doc(student(), "chatSessionsPrivate/c1/turns/t1")));
+    await assertSucceeds(getDoc(doc(ta(), "chatSessionsPrivate/c1/turns/t1")));
+    await assertFails(getDoc(doc(ta(without("manage_experiments")), "chatSessionsPrivate/c1/turns/t1")));
+    await assertFails(setDoc(doc(ta(), "chatSessionsPrivate/c1/turns/t2"), { tokensIn: 1 }));
+    await assertFails(getDoc(doc(student(), "experiments/e1/checks/k1")));
+    await assertSucceeds(getDoc(doc(ta(), "experiments/e1/checks/k1")));
+    await assertFails(getDoc(doc(ta(without("manage_experiments")), "experiments/e1/checks/k1")));
+  });
+  it("keeps extracted material text server-only", async () => {
+    await assertFails(getDoc(doc(student(), "materialText/ca__m1")));
+    await assertFails(getDoc(doc(admin(), "materialText/ca__m1")));
+    await assertFails(setDoc(doc(student(), "materialText/ca__m1"), { pages: [] }));
+  });
+  it("keeps the AI model configuration server-only", async () => {
+    await assertFails(getDoc(doc(student(), "config/ai")));
+    await assertFails(getDoc(doc(admin(), "config/ai")));
+    await assertFails(setDoc(doc(admin(), "config/ai"), { models: {} }));
   });
   it("shows system prompts and the audit log to admins only", async () => {
     await assertFails(getDoc(doc(ta(), "systemPrompts/p1")));
@@ -313,6 +334,31 @@ describe("Phase 2 server-only collections", () => {
     await assertFails(getDoc(doc(otherStudent(), "submissions/a1_stu1/versions/0001")));
     await assertSucceeds(getDoc(doc(ta(), "submissions/a1_stu1/versions/0001")));
     await assertFails(setDoc(doc(student(), "submissions/a1_stu1/versions/0002"), { uid: "stu1", version: 2 }));
+  });
+});
+
+describe("first visits: reading your own documents before they exist", () => {
+  it("lets a student read their own missing draft, submission and grades, but not someone else's", async () => {
+    await assertSucceeds(getDoc(doc(student(), "drafts/ca__a9_stu1")));
+    await assertSucceeds(getDoc(doc(student(), "submissions/ca__a9_stu1")));
+    await assertSucceeds(getDoc(doc(student(), "grades/ca__a9_stu1")));
+    await assertFails(getDoc(doc(student(), "drafts/ca__a9_stu2")));
+    await assertFails(getDoc(doc(student(), "submissions/ca__a9_stu2")));
+    await assertFails(getDoc(doc(student(), "grades/ca__a9_stu2")));
+  });
+  it("does not let a uid that is a suffix of another read the other's documents", async () => {
+    const tu1 = env.authenticatedContext("tu1", { role: "student" }).firestore();
+    await assertFails(getDoc(doc(tu1, "drafts/ca__a1_stu1")));
+    await assertFails(getDoc(doc(tu1, "drafts/ca__a9_stu1")));
+  });
+});
+
+describe("operations collections are server-only", () => {
+  it("hides chat locks and ops records from everyone", async () => {
+    await assertFails(getDoc(doc(student(), "chatLocks/stu1")));
+    await assertFails(setDoc(doc(student(), "chatLocks/stu1"), { uid: "stu1", lockedAt: 0 }));
+    await assertFails(getDoc(doc(admin(), "ops/integrity")));
+    await assertFails(setDoc(doc(admin(), "ops/backup"), { x: 1 }));
   });
 });
 

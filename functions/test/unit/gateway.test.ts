@@ -41,7 +41,19 @@ class FakeStore implements ChatStore {
   turns: { sessionId: string; turn: ChatTurn }[] = [];
   sessions: { uid: string; armId: string | null; expId: string | null }[] = [];
   usage: { uid: string; day: string; tokens: number }[] = [];
+  locked = new Set<string>();
+  lockCalls: string[] = [];
   constructor(private ctx: ChatContext | null) {}
+  async acquireLock(uid: string) {
+    this.lockCalls.push(`acquire:${uid}`);
+    if (this.locked.has(uid)) return false;
+    this.locked.add(uid);
+    return true;
+  }
+  async releaseLock(uid: string) {
+    this.lockCalls.push(`release:${uid}`);
+    this.locked.delete(uid);
+  }
   async load() {
     return this.ctx;
   }
@@ -129,7 +141,7 @@ describe("handleChat: happy path", () => {
       { type: "delta", text: "A RAW hazard " },
       { type: "delta", text: "is..." },
     ]);
-    expect(prov.calls[0]!.model).toBe("anthropic/claude-haiku-4.5");
+    expect(prov.calls[0]!.model).toBe(DEFAULT_MODEL_MAP.claude);
 
     const [user, assistant] = store.turns.map((t) => t.turn);
     expect(user).toMatchObject({ role: "user", text: "What is a RAW hazard?", uid: "u1", qId: "q1", modelChosen: "claude", streamStatus: null });
@@ -190,6 +202,21 @@ describe("handleChat: happy path", () => {
     const prov = provider(okEvents);
     await handleChat(deps(store, prov).d, "u1", request());
     expect(prov.calls[0]!.messages).toHaveLength(2);
+  });
+
+  it("re-states the arm's policy before the newest message in a continuing chat, and only for arms with one", async () => {
+    const history = [
+      { role: "user" as const, text: "q1" },
+      { role: "assistant" as const, text: "a1" },
+    ];
+    const session = { uid: "u1", courseId: "comp-arch", asgId: "a1", qId: "q1" };
+    const armed = provider(okEvents);
+    await handleChat(deps(new FakeStore(context({ session, history, arm: { armId: "socratic", expId: "e1", instructions: "Guide only." } })), armed).d, "u1", request({ sessionId: "s" }));
+    const roles = armed.calls[0]!.messages.map((m) => m.role);
+    expect(roles).toEqual(["system", "user", "assistant", "system", "user"]);
+    const control = provider(okEvents);
+    await handleChat(deps(new FakeStore(context({ session, history })), control).d, "u1", request({ sessionId: "s" }));
+    expect(control.calls[0]!.messages.map((m) => m.role)).toEqual(["system", "user", "assistant", "user"]);
   });
 
   it("passes the experiment arm to the session and the prompt", async () => {
@@ -272,7 +299,7 @@ describe("handleChat: refusals", () => {
     const cases: [Partial<ChatContext>, string][] = [
       [{ question: { title: "Q", prompt: "P", permissions: { llmModels: ["gpt"] } } }, "model_not_allowed"],
       [{ turnsOnQuestion: 40 }, "turn_limit_reached"],
-      [{ tokensToday: 200_000 }, "token_limit_reached"],
+      [{ tokensToday: 600_000 }, "token_limit_reached"],
     ];
     for (const [over, reason] of cases) {
       const store = new FakeStore(context(over));
@@ -312,7 +339,26 @@ describe("handleChat: provider failures still produce a complete record", () => 
       request(),
     );
     expect(r).toMatchObject({ ok: true, text: "partial", streamStatus: "provider_error" });
-    expect(store.turns[1]!.turn).toMatchObject({ role: "assistant", text: "partial", streamStatus: "provider_error" });
+    expect(store.turns[1]!.turn).toMatchObject({ role: "assistant", text: "partial", streamStatus: "provider_error", providerError: "overloaded" });
+  });
+
+  it("records a non-Error thrown by the provider as text", async () => {
+    const store = new FakeStore(context());
+    await handleChat(
+      deps(store, provider(async function* () {
+        yield { type: "delta", text: "x" } as ProviderEvent;
+        throw "socket closed";
+      })).d,
+      "u1",
+      request(),
+    );
+    expect(store.turns[1]!.turn).toMatchObject({ streamStatus: "provider_error", providerError: "socket closed" });
+  });
+
+  it("keeps the provider's reason when the request fails outright, for staff to see", async () => {
+    const store = new FakeStore(context());
+    await handleChat(deps(store, provider([{ type: "error", message: "OpenRouter HTTP 402: Insufficient credits" }])).d, "u1", request());
+    expect(store.turns[1]!.turn).toMatchObject({ streamStatus: "not_started", providerError: "OpenRouter HTTP 402: Insufficient credits" });
   });
 
   it("marks an error before any output as not_started", async () => {
@@ -370,8 +416,85 @@ describe("handleChat: provider failures still produce a complete record", () => 
   });
 });
 
+describe("handleChat: one answer at a time per student", () => {
+  it("refuses a second message while one is being answered, and releases the lock afterwards", async () => {
+    const store = new FakeStore(context());
+    store.locked.add("u1");
+    const prov = provider(okEvents);
+    const r = await handleChat(deps(store, prov).d, "u1", request());
+    expect(r).toMatchObject({ ok: false, reasons: ["busy"] });
+    expect(prov.calls).toEqual([]);
+    store.locked.clear();
+    const ok = await handleChat(deps(store, prov).d, "u1", request());
+    expect(ok.ok).toBe(true);
+    expect(store.locked.size).toBe(0);
+    expect(store.lockCalls.slice(-2)).toEqual(["acquire:u1", "release:u1"]);
+  });
+
+  it("releases the lock even when storage fails mid-answer", async () => {
+    const store = new FakeStore(context());
+    store.recordUsage = async () => {
+      throw new Error("firestore down");
+    };
+    await expect(handleChat(deps(store, provider(okEvents)).d, "u1", request())).rejects.toThrow("firestore down");
+    expect(store.locked.size).toBe(0);
+  });
+
+  it("does not take the lock for blocked attempts", async () => {
+    const store = new FakeStore(context({ question: { title: "Q", prompt: "P", permissions: { llmEnabled: "deny" } } }));
+    await handleChat(deps(store, provider(okEvents)).d, "u1", request());
+    expect(store.lockCalls).toEqual([]);
+  });
+});
+
+describe("lockIsFree", () => {
+  it("frees a lock after the TTL", async () => {
+    const { lockIsFree, CHAT_LOCK_TTL_MS } = await import("../../src/logic/gateway.js");
+    expect(lockIsFree(null, 5)).toBe(true);
+    expect(lockIsFree(0, CHAT_LOCK_TTL_MS - 1)).toBe(false);
+    expect(lockIsFree(0, CHAT_LOCK_TTL_MS)).toBe(true);
+  });
+});
+
 describe("GATEWAY_MESSAGES", () => {
   it("covers every gateway-specific reason", () => {
-    expect(Object.keys(GATEWAY_MESSAGES).sort()).toEqual(["consent_required", "invalid_session", "not_enrolled", "not_found"]);
+    expect(Object.keys(GATEWAY_MESSAGES).sort()).toEqual(["busy", "consent_required", "invalid_session", "not_enrolled", "not_found", "study_paused"]);
+  });
+});
+
+describe("handleChat: study mode", () => {
+  const study = (over: Partial<ChatContext> = {}) =>
+    context({
+      question: { title: "Lecture 2: Pipelining", prompt: "", permissions: { llmContextQuestion: "deny", llmContextCode: "deny" } },
+      material: { title: "Lecture 2: Pipelining", page: 2, pageCount: 4, excerpt: "[Page 2, open on screen]\nThe load-use stall" },
+      ...over,
+    });
+
+  it("sends the open page's text, records the page on both turns, and leaves the question out", async () => {
+    const store = new FakeStore(study());
+    const prov = provider(okEvents);
+    const r = await handleChat(deps(store, prov).d, "u1", request({ asgId: "_study", qId: "m-lec2", page: 2 }));
+    expect(r.ok).toBe(true);
+    const system = prov.calls[0]!.messages[0]!.content;
+    expect(system).toContain('studying the course material "Lecture 2: Pipelining" (page 2 of 4 is open)');
+    expect(system).toContain("<material>\n[Page 2, open on screen]\nThe load-use stall\n</material>");
+    expect(system).not.toContain("<question>");
+    expect(store.turns.map((t) => t.turn.studyPage)).toEqual([2, 2]);
+  });
+
+  it("refuses while a closed-book assessment is open, without logging or calling a model", async () => {
+    const store = new FakeStore(study({ studyPausedBy: "Quiz 1" }));
+    const prov = provider(okEvents);
+    const r = await handleChat(deps(store, prov).d, "u1", request({ asgId: "_study", qId: "m-lec2", page: 1 }));
+    expect(r).toEqual({ ok: false, reasons: ["study_paused"], sessionId: null });
+    expect(prov.calls).toEqual([]);
+    expect(store.turns).toEqual([]);
+    expect(GATEWAY_MESSAGES.study_paused).toMatch(/paused while a closed-book assessment is open/);
+  });
+
+  it("leaves question chats without a page", async () => {
+    const store = new FakeStore(context());
+    await handleChat(deps(store, provider(okEvents)).d, "u1", request());
+    expect(store.turns[0]!.turn).not.toHaveProperty("studyPage");
   });
 });

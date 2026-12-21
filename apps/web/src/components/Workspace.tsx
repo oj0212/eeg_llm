@@ -42,10 +42,10 @@ export function Workspace({ view, current, setCurrent, answers, editable, onAnsw
   const answeredCount = view.questions.filter((x) => isAnswered(answers[x.id])).length;
 
   const prompt = q && (
-    <div className="h-full overflow-y-auto p-5">
+    <div className="h-full overflow-y-auto px-6 py-5">
       <div className="mb-4 flex items-baseline justify-between gap-4">
-        <h2 className="font-semibold text-navy-900">{q.title || `Question ${current + 1}`}</h2>
-        <span className="shrink-0 text-xs text-slate-500">{q.points} points</span>
+        <h2 className="text-lg font-semibold tracking-tight">{q.title || `Question ${current + 1}`}</h2>
+        <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">{q.points} points</span>
       </div>
       <Markdown>{q.prompt ?? ""}</Markdown>
       {q.type !== "code" && (
@@ -62,14 +62,14 @@ export function Workspace({ view, current, setCurrent, answers, editable, onAnsw
       <ResizeHandle direction="vertical" />
       <Panel defaultSize={45} minSize={15}>
         <div className="flex h-full flex-col">
-          <div className="flex items-center gap-2 border-b border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600">
+          <div className="flex items-center gap-2 border-y border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-600">
             <label htmlFor={`lang-${q.id}`}>Language</label>
             <select
               id={`lang-${q.id}`}
               value={languageOf(q, answers[q.id])}
               disabled={!editable || q.languages.length < 2}
               onChange={(e) => onAnswer(q.id, { language: e.target.value as Answer["language"] })}
-              className="rounded border border-slate-300 bg-white px-1.5 py-0.5"
+              className="rounded-md border border-slate-300 bg-surface px-2 py-0.5"
             >
               {q.languages.map((l) => <option key={l} value={l}>{LANGUAGE_LABELS[l]}</option>)}
             </select>
@@ -98,19 +98,20 @@ export function Workspace({ view, current, setCurrent, answers, editable, onAnsw
   );
 
   return (
-    <div className="h-[calc(100vh-11rem)] min-h-[32rem] overflow-hidden rounded-lg border border-slate-200 bg-white">
+    <div className="h-[calc(100dvh-5rem)] min-h-[32rem] overflow-hidden rounded-xl border border-slate-200 bg-surface shadow-sm">
       <PanelGroup direction="horizontal" autoSaveId="workspace-main">
         <Panel defaultSize={14} minSize={8} collapsible collapsedSize={0}>
-          <nav aria-label="Questions" className="flex h-full flex-col gap-1 overflow-y-auto bg-slate-50 p-2">
+          <nav aria-label="Questions" className="flex h-full flex-col gap-0.5 overflow-y-auto bg-slate-50 p-2">
             {view.questions.map((x, i) => (
               <button
                 key={x.id}
                 type="button"
                 onClick={() => setCurrent(i)}
-                className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm ${i === current ? "bg-navy-900 text-white" : "text-slate-700 hover:bg-white"}`}
+                aria-current={i === current ? "step" : undefined}
+                className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm ${i === current ? "bg-surface font-medium text-ink shadow-sm ring-1 ring-slate-200" : "text-slate-600 hover:bg-slate-100 hover:text-ink"}`}
               >
                 <span className="truncate">{x.title || `Question ${i + 1}`}</span>
-                {isAnswered(answers[x.id]) && <span aria-label="answered" className={i === current ? "text-teal-50" : "text-teal-600"}>●</span>}
+                {isAnswered(answers[x.id]) && <span aria-label="answered" className="h-2 w-2 shrink-0 rounded-full bg-teal-600" />}
               </button>
             ))}
             <div className="mt-auto space-y-2 pt-4">
@@ -118,7 +119,7 @@ export function Workspace({ view, current, setCurrent, answers, editable, onAnsw
                 {answeredCount} of {view.questions.length} answered · {view.submissions} submission{view.submissions === 1 ? "" : "s"}
                 {view.assignment.maxSubmissions !== null && ` of ${view.assignment.maxSubmissions}`}
               </p>
-              <button type="button" disabled={submitDisabled} onClick={onSubmitClick} className="w-full rounded-md bg-teal-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-40">
+              <button type="button" disabled={submitDisabled} onClick={onSubmitClick} className="w-full rounded-lg bg-ink px-3 py-2.5 text-sm font-semibold text-canvas shadow-sm hover:bg-ink/85 disabled:opacity-40">
                 {view.submissions > 0 ? "Resubmit" : "Submit"}
               </button>
               <button
@@ -127,7 +128,7 @@ export function Workspace({ view, current, setCurrent, answers, editable, onAnsw
                   resetLayout();
                   location.reload();
                 }}
-                className="w-full rounded-md px-3 py-1 text-xs text-slate-500 hover:bg-white"
+                className="w-full rounded-lg px-3 py-1 text-xs text-slate-500 hover:bg-slate-100"
               >
                 Reset layout
               </button>
@@ -149,9 +150,9 @@ export function Workspace({ view, current, setCurrent, answers, editable, onAnsw
         <ResizeHandle direction="horizontal" />
         <Panel defaultSize={36} minSize={18} collapsible collapsedSize={0}>
           <div className="flex h-full flex-col">
-            <div role="tablist" className="flex border-b border-slate-200 bg-slate-50 text-sm">
+            <div role="tablist" className="m-2 mb-0 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 text-sm">
               {(["chat", "materials"] as const).map((t) => (
-                <button key={t} role="tab" aria-selected={side === t} type="button" onClick={() => setSide(t)} className={`px-4 py-2 ${side === t ? "border-b-2 border-teal-600 font-medium text-navy-900" : "text-slate-500"}`}>
+                <button key={t} role="tab" aria-selected={side === t} type="button" onClick={() => setSide(t)} className={`rounded-md px-3 py-1.5 ${side === t ? "bg-surface font-medium text-ink shadow-sm" : "text-slate-500 hover:text-ink"}`}>
                   {t === "chat" ? "AI assistant" : "Materials"}
                 </button>
               ))}

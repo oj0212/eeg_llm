@@ -38,7 +38,7 @@ export function scrub(row: Record<string, unknown>, salt: string): Record<string
 }
 
 export const EXPORT_COLUMNS: Record<Exclude<ExportKind, "identityMap">, string[]> = {
-  chats: ["sessionId", "turnId", "participant", "uid", "courseId", "asgId", "qId", "role", "modelChosen", "providerModelId", "text", "tokensIn", "tokensOut", "latencyMs", "streamStatus", "blockReasons", "systemPromptHash", "armId", "ts"],
+  chats: ["sessionId", "turnId", "participant", "uid", "courseId", "asgId", "qId", "role", "modelChosen", "providerModelId", "text", "tokensIn", "tokensOut", "latencyMs", "streamStatus", "blockReasons", "systemPromptHash", "providerError", "armId", "ts"],
   submissions: ["participant", "uid", "courseId", "asgId", "version", "submittedAt", "late", "latePenaltyPct", "auto", "answers"],
   grades: ["participant", "uid", "courseId", "asgId", "qId", "score", "max", "auto", "feedback", "gradedAt", "released"],
   editorEvents: ["participant", "uid", "courseId", "asgId", "qId", "type", "seq", "serverTs", "clientTs", "language", "code", "ok", "timedOut", "durationMs", "stderr", "text", "source", "blocked", "aiMatch", "state"],

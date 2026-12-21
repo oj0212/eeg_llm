@@ -92,7 +92,7 @@ export function AdminMaterials() {
     <>
       <PageTitle title="Materials" subtitle={`Course ${courseId}. Publishing notifies every enrolled student.`} />
       <ErrorBanner message={error} />
-      <form onSubmit={upload} className="mb-10 grid gap-3 rounded-lg border border-slate-200 bg-white p-5 sm:grid-cols-2">
+      <form onSubmit={upload} className="mb-10 grid gap-3 rounded-lg border border-slate-200 bg-surface p-5 sm:grid-cols-2">
         <label className="text-sm sm:col-span-2">Title
           <input required maxLength={200} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" />
         </label>
@@ -106,6 +106,7 @@ export function AdminMaterials() {
         </label>
         <label className="text-sm sm:col-span-2">File (PDF or PPTX, under 100 MB)
           <input required type="file" accept=".pdf,.pptx" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="mt-1 block w-full text-sm" />
+          <span className="mt-1 block text-xs text-slate-500">PDF works best: students read it beside the AI, which sees the page they are on. PowerPoint files are download-only, though the AI can still read their slides. Scanned PDFs have no text for the AI.</span>
         </label>
         <fieldset className="text-sm sm:col-span-2">
           <legend className="mb-1">When</legend>
@@ -122,7 +123,7 @@ export function AdminMaterials() {
           </div>
         </fieldset>
         <div className="sm:col-span-2">
-          <button disabled={busy} className="rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+          <button disabled={busy} className="rounded-md bg-ink hover:bg-ink/85 px-4 py-2 text-sm font-semibold text-canvas disabled:opacity-50">
             {busy ? "Uploading…" : "Upload"}
           </button>
         </div>
@@ -130,8 +131,8 @@ export function AdminMaterials() {
 
       {groupMaterials(items).map((g) => (
         <section key={g.kind} className="mb-8">
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-teal-600">{g.label}</h2>
-          <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+          <h2 className="mb-3 text-base font-semibold">{g.label}</h2>
+          <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-surface">
             {g.items.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
                 <span className="mr-auto text-sm font-medium text-navy-900">

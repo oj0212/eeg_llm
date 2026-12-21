@@ -5,7 +5,7 @@ import { Layout } from "./components/Layout";
 import { Login } from "./pages/Login";
 import { Home } from "./pages/Home";
 import { CoursePage } from "./pages/CoursePage";
-import { MaterialViewer } from "./pages/MaterialViewer";
+import { StudyPage } from "./pages/StudyPage";
 import { AdminHome } from "./pages/admin/AdminHome";
 import { AdminMaterials } from "./pages/admin/AdminMaterials";
 import { AdminRoster } from "./pages/admin/AdminRoster";
@@ -19,12 +19,14 @@ import { ChatExplorer } from "./pages/admin/ChatExplorer";
 import { StudentsPage } from "./pages/admin/StudentsPage";
 import { ExportsPage } from "./pages/admin/ExportsPage";
 import { AuditLogPage } from "./pages/admin/AuditLogPage";
+import { AiModelsPage } from "./pages/admin/AiModelsPage";
 import { ExperimentsPage } from "./pages/admin/ExperimentsPage";
 import type { Power } from "@platform/shared";
+import { Skeleton } from "./components/Skeleton";
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { session, loading } = useAuth();
-  if (loading) return <p className="p-8 text-sm text-slate-500">Loading…</p>;
+  if (loading) return <div className="mx-auto max-w-3xl p-10"><Skeleton lines={3} /></div>;
   return session ? <>{children}</> : <Navigate to="/login" replace />;
 }
 
@@ -44,7 +46,7 @@ export function App() {
           <Route element={<RequireAuth><Layout /></RequireAuth>}>
             <Route index element={<Home />} />
             <Route path="courses/:courseId" element={<CoursePage />} />
-            <Route path="courses/:courseId/materials/:materialId" element={<MaterialViewer />} />
+            <Route path="courses/:courseId/materials/:materialId" element={<StudyPage />} />
             <Route path="courses/:courseId/assignments/:asgId" element={<AssignmentPage />} />
             <Route path="admin" element={<RequireStaff><AdminHome /></RequireStaff>} />
             <Route path="admin/staff" element={<RequireStaff power="manage_powers"><AdminStaff /></RequireStaff>} />
@@ -57,6 +59,7 @@ export function App() {
             <Route path="admin/courses/:courseId/students" element={<RequireStaff><StudentsPage /></RequireStaff>} />
             <Route path="admin/courses/:courseId/exports" element={<RequireStaff power="export"><ExportsPage /></RequireStaff>} />
             <Route path="admin/courses/:courseId/experiments" element={<RequireStaff power="manage_experiments"><ExperimentsPage /></RequireStaff>} />
+            <Route path="admin/ai-models" element={<RequireStaff power="manage_admins"><AiModelsPage /></RequireStaff>} />
             <Route path="admin/audit" element={<RequireStaff power="manage_admins"><AuditLogPage /></RequireStaff>} />
             <Route path="admin/courses/:courseId/roster" element={<RequireStaff power="manage_roster"><AdminRoster /></RequireStaff>} />
             <Route path="*" element={<p className="text-sm text-slate-600">Page not found.</p>} />

@@ -55,7 +55,7 @@ export function StudentsPage() {
   if (!can("view_identities")) return <p className="text-sm text-slate-600">Seeing the student list needs the "see student names" power.</p>;
   return (
     <div className="space-y-4">
-      <PageTitle title="Students" subtitle={`${students?.length ?? "…"} enrolled in ${courseId}`} />
+      <PageTitle title="Students" subtitle={students ? `${students.length} ${students.length === 1 ? "student has" : "students have"} signed in. Pick one to see their work, grades and AI use.` : "Loading students…"} />
       <ErrorBanner message={error} />
       <div className="grid gap-4 lg:grid-cols-[20rem_1fr]">
         <div>
@@ -63,9 +63,9 @@ export function StudentsPage() {
           <ul className="max-h-[70vh] space-y-1 overflow-y-auto">
             {shown.map((s) => (
               <li key={s.uid}>
-                <button type="button" onClick={() => setSelected(s)} className={`w-full rounded-md px-3 py-2 text-left text-sm ${selected?.uid === s.uid ? "bg-navy-900 text-white" : "bg-white hover:bg-slate-100"}`}>
+                <button type="button" onClick={() => setSelected(s)} className={`w-full rounded-md px-3 py-2 text-left text-sm ${selected?.uid === s.uid ? "bg-teal-50 font-medium text-ink ring-1 ring-inset ring-teal-600/40" : "bg-surface hover:bg-slate-100"}`}>
                   <span className="block font-medium">{s.name}</span>
-                  <span className={`block text-xs ${selected?.uid === s.uid ? "text-white/70" : "text-slate-500"}`}>{s.email}{s.section ? ` · ${s.section}` : ""}</span>
+                  <span className={`block text-xs ${selected?.uid === s.uid ? "text-slate-600" : "text-slate-500"}`}>{s.email}{s.section ? ` · ${s.section}` : ""}</span>
                 </button>
               </li>
             ))}
@@ -119,11 +119,11 @@ function StudentDetail({ courseId, student, onChanged }: { courseId: string; stu
   }, [courseId, student.uid, can]);
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-5">
+    <section className="rounded-lg border border-slate-200 bg-surface p-5">
       <h2 className="font-semibold text-navy-900">{student.name}</h2>
       <p className="mb-4 text-sm text-slate-500">{student.email}{student.section ? ` · section ${student.section}` : ""}</p>
       <table className="w-full text-left text-sm">
-        <thead className="text-xs uppercase text-slate-500">
+        <thead className="text-xs font-medium text-slate-500">
           <tr><th className="py-2">Assignment</th><th>Submitted</th><th>Graded</th><th>AI turns</th><th>Deadline</th></tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -184,7 +184,7 @@ function ExtensionForm({ courseId, asg, uid, current, onDone }: { courseId: stri
       <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (optional)" maxLength={500} className="w-full rounded border border-slate-300 px-2 py-1 text-xs" />
       {error && <p className="text-xs text-brick-600">{error}</p>}
       <div className="flex gap-2">
-        <button className="rounded bg-teal-600 px-2 py-1 text-xs font-semibold text-white">Save</button>
+        <button className="rounded bg-ink hover:bg-ink/85 px-2 py-1 text-xs font-semibold text-canvas">Save</button>
         {current && <button type="button" onClick={() => void remove()} className="text-xs text-brick-600">Remove</button>}
       </div>
     </form>

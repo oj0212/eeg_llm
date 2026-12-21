@@ -76,10 +76,19 @@ describe("chat gateway against Firestore", () => {
     expect(session.data()).toMatchObject({ uid: "chat-u1", courseId: "chat-ca", asgId: "a1", qId: "q1", turnCount: 2 });
     expect((await db.doc(`chatSessionsPrivate/${r1.sessionId}`).get()).get("armId")).toBeNull();
 
-    const turns = (await db.collection(`chatSessions/${r1.sessionId}/turns`).orderBy("ts").get()).docs.map((d) => d.data() as ChatTurn);
+    const turnDocs = (await db.collection(`chatSessions/${r1.sessionId}/turns`).orderBy("ts").get()).docs;
+    const turns = turnDocs.map((d) => d.data() as ChatTurn);
     expect(turns.map((t) => t.role).sort()).toEqual(["assistant", "user"]);
-    const assistant = turns.find((t) => t.role === "assistant")!;
-    expect(assistant).toMatchObject({ text: "Read after write.", tokensIn: 50, tokensOut: 10, streamStatus: "complete", providerModelId: "openai/gpt-4o-mini" });
+    const assistantDoc = turnDocs.find((d) => d.get("role") === "assistant")!;
+    expect(assistantDoc.data()).toMatchObject({ text: "Read after write.", tokensOut: 10, streamStatus: "complete", providerModelId: DEFAULT_MODEL_MAP.gpt });
+    // Fields that could reveal the experiment arm are not in the student-readable turn.
+    for (const d of turnDocs) {
+      expect(d.data()).not.toHaveProperty("tokensIn");
+      expect(d.data()).not.toHaveProperty("systemPromptHash");
+    }
+    const hidden = await db.doc(`chatSessionsPrivate/${r1.sessionId}/turns/${assistantDoc.id}`).get();
+    expect(hidden.data()).toMatchObject({ tokensIn: 50, providerError: null, uid: "chat-u1" });
+    expect(hidden.get("systemPromptHash")).toMatch(/^[0-9a-f]{16}$/);
 
     expect((await db.doc("usage/chat-ca__a1__q1__chat-u1").get()).get("turns")).toBe(1);
     expect((await db.doc("usage/chat-u1__2027-01-10").get()).get("tokens")).toBe(60);
