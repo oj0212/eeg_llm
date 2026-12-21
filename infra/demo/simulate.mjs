@@ -74,11 +74,13 @@ export async function simulate(log = console.log) {
   const prof = await signIn(STAFF[0]);
   for (const s of STAFF.slice(1)) await signIn(s);
 
-  // The professor sets up, allocates and starts the experiment, as on the Experiments page.
+  // Everyone signs in once (that creates their enrollment), then the professor sets up, allocates
+  // and starts the experiment, as on the Experiments page.
+  for (const person of STUDENTS) await signIn(person);
   const { expId } = await call(prof.token, "upsertExperiment", { courseId: COURSE.id, config: experiment(ARM_TEMPLATES.socratic) });
   const alloc = await call(prof.token, "allocateExperiment", { courseId: COURSE.id, expId });
   await call(prof.token, "activateExperiment", { courseId: COURSE.id, expId });
-  log(`  Experiment "Socratic pilot (Lab 1)" active: ${alloc.participants} students split ${JSON.stringify(alloc.counts)}`);
+  log(`  Experiment "Socratic pilot (Lab 1)" active: ${alloc.participants} of ${alloc.rostered} students allocated, ${JSON.stringify(alloc.counts)}`);
 
   for (const [i, person] of STUDENTS.slice(0, WORK.length).entries()) {
     const w = WORK[i];

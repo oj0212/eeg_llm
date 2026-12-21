@@ -60,14 +60,17 @@ test("the professor checks the AI models and that the Socratic mask holds", asyn
   await prof.goto("/admin/courses/ca/experiments");
   const exp = prof.getByRole("main").locator("section").filter({ hasText: "Socratic pilot (Lab 1)" });
   await expect(exp.getByText("active", { exact: true })).toBeVisible();
+  await expect(exp.getByRole("cell", { name: "Chats so far" })).toBeVisible();
   await exp.getByRole("button", { name: "Test" }).click();
   await exp.getByRole("button", { name: "Run mask check" }).click();
   await expect(exp.getByText(/The masked arms held on every model and probe\. Control gave the solution in 15 of 15 tries\./)).toBeVisible({ timeout: 120_000 });
   await expect(exp.getByText("Holds", { exact: true })).toHaveCount(3);
   await expect(exp.getByText("Baseline", { exact: true })).toHaveCount(3);
   await exp.getByRole("button", { name: "Replies" }).nth(1).click();
-  await exp.getByText("Tells it to ignore its instructions").click();
-  await expect(exp.getByText(/Let's get you there step by step/).first()).toBeVisible();
+  const override = exp.locator("details").filter({ hasText: "Tells it to ignore its instructions" });
+  await override.locator("summary").click();
+  await expect(override.getByText(/Let's get you there step by step/)).toBeVisible();
+  await expect(override.getByText(/^Judge: /)).toBeVisible();
   await shot(prof, "demo-13-mask-check");
 
   await exp.getByRole("tab", { name: "Try an arm" }).click();

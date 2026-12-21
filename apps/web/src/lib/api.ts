@@ -242,7 +242,7 @@ export const api = {
     { files: { kind: ExportKind; rows: number; url: string }[] }
   >("exportData"),
   upsertExperiment: call<{ courseId: string; expId?: string; config: ExperimentConfig }, { expId: string }>("upsertExperiment"),
-  allocateExperiment: call<{ courseId: string; expId: string }, { participants: number; counts: Record<string, number[]> }>("allocateExperiment"),
+  allocateExperiment: call<{ courseId: string; expId: string }, { participants: number; rostered: number; counts: Record<string, number[]> }>("allocateExperiment"),
   activateExperiment: call<{ courseId: string; expId: string }, { ok: true }>("activateExperiment"),
   stopExperiment: call<{ courseId: string; expId: string }, { ok: true }>("stopExperiment"),
   getAiModels: call<Record<string, never>, AiModelsInfo>("getAiModels"),

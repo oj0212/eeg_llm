@@ -15,6 +15,7 @@ interface ExpRow {
   status: "draft" | "active" | "stopped";
   counts?: Record<string, number[]>;
   participants?: number;
+  rostered?: number;
   allocatedAt: number | null;
 }
 
@@ -123,6 +124,11 @@ export function ExperimentsPage() {
             Models: {r.config.targetModels.map((m) => MODEL_LABELS[m]).join(", ")} · Assignments: {r.config.assignments.length ? r.config.assignments.map((a) => assignments.find((x) => x.id === a)?.title ?? a).join(", ") : "all"} · Stratified by {r.config.stratifyBy} · Seed {r.config.seed}
             {Object.keys(r.config.crossover).length > 0 && " · Crossover"}
           </p>
+          {r.allocatedAt && r.rostered !== undefined && (r.participants ?? 0) < r.rostered && (
+            <p className="mt-2 text-sm text-slate-600">
+              Allocated {r.participants ?? 0} of {r.rostered} rostered students. The other {r.rostered - (r.participants ?? 0)} have not signed in yet; each is placed in the least-filled arm when they first use the AI, so the arms stay balanced.
+            </p>
+          )}
           {r.counts && (
             <table className="mt-3 text-sm">
               <thead className="text-xs font-medium text-slate-500">
