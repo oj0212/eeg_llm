@@ -34,8 +34,8 @@ export function slidesPdf(title, pages) {
   const kids = [];
   pages.forEach((lines, i) => {
     const body = [
-      `BT /F2 20 Tf 54 540 Td (${esc(title)}) Tj ET`,
-      ...lines.map((l, j) => `BT /F1 16 Tf 54 ${480 - j * 28} Td (${esc(l)}) Tj ET`),
+      `BT /F2 22 Tf 54 470 Td (${esc(title)}) Tj ET`,
+      ...lines.map((l, j) => `BT /F1 17 Tf 54 ${410 - j * 30} Td (${esc(l)}) Tj ET`),
       `BT /F1 10 Tf 54 36 Td (Slide ${i + 1} of ${n}) Tj ET`,
     ].join("\n");
     const pageNo = objects.length + 1;
